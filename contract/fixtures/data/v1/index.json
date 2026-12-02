@@ -1,0 +1,26 @@
+{
+  "schema": "wip-fixture-data/v1",
+  "files": [
+    {
+      "path": "source/minimal.src.json",
+      "sha256": "c39c57a550300e00dc56f16e9107641b83eb6e492a6f9e2528b9459350f398ce",
+      "media_type": "application/json-string",
+      "profile_ref": "contract/profile/public-profile.md §4",
+      "generator": null
+    },
+    {
+      "path": "source/minimal-uniq.src.json",
+      "sha256": "da2907847d86be0f2f8c81d090a4b9f552e00d3d159e14c42349396cd07735fe",
+      "media_type": "application/json-string",
+      "profile_ref": "contract/profile/public-profile.md §4 J9–J10; §6.7",
+      "generator": null
+    },
+    {
+      "path": "source/invalid-structural.src.json",
+      "sha256": "4c217582e45311ba24f0a33fca7c0c3bd60069b4b382cae869b4f194b047b333",
+      "media_type": "application/json-string",
+      "profile_ref": "contract/profile/public-profile.md §4 J9; §6.4",
+      "generator": null
+    }
+  ]
+}

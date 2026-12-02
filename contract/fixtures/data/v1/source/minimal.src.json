@@ -1,0 +1,24 @@
+{
+  "Version": 1,
+  "Host": "{{installation_id}}",
+  "Actions": [
+    {
+      "Event": {
+        "ID": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "Type": "matter.created",
+        "OccurredAt": "2026-01-01T00:00:00Z",
+        "Actor": "human",
+        "Causation": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "Correlation": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "Repo": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+        "Clone": "",
+        "Worktree": "",
+        "Subject": "01ARZ3NDEKTSV4RRFFQ69G5FAX",
+        "Payload": {"fixture": "minimal"}
+      },
+      "Baseline": "",
+      "Parent": "",
+      "Ancestors": null
+    }
+  ]
+}

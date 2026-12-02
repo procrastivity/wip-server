@@ -1,0 +1,23 @@
+{
+  "Version": 1,
+  "Host": "{{installation_id}}",
+  "Actions": [
+    {
+      "Event": {
+        "ID": "{{group_id}}",
+        "Type": "matter.created",
+        "OccurredAt": "2026-01-01T00:00:00Z",
+        "Actor": "human",
+        "Causation": "{{group_id}}",
+        "Correlation": "{{group_id}}",
+        "Repo": "{{source_repo_id}}",
+        "Clone": "",
+        "Worktree": "",
+        "Payload": {"fixture": "invalid-structural"}
+      },
+      "Baseline": "",
+      "Parent": "",
+      "Ancestors": null
+    }
+  ]
+}

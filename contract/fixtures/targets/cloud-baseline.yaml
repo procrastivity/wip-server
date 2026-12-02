@@ -1,0 +1,18 @@
+# Target descriptor: the pinned wip-cloud-baseline checkout (§1.2, §1.4).
+# Paths are host-local; this file is committed, the checkout is not.
+schema: wip-conformance/target/v1
+name: cloud-baseline
+adapter: cloud
+harness: api
+allow_remote: false
+adapter_config:
+  # Disposable-fixture recipe proven by wip/internal/store/shared_exchange_test.go.
+  cloud_path: /home/beausimensen/Code/wip-cloud-baseline
+  # Pin the tested revision (§1.4). Empty string disables the check.
+  expect_revision: 478c6c6b180361a211568356f21ffda03e848dc7
+  # PostgreSQL 17 under proot; peer auth as $USER (see AGENTS.md).
+  pg_host: /var/run/postgresql
+  pg_port: "5432"
+  # Wraps provisioning tools (php, createdb, psql) with nix PHP/PG + the
+  # proot socket bind. Omit when running inside an already-wrapped shell.
+  env_wrapper: /tmp/wip-exchange-env.sh
