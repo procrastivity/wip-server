@@ -14,6 +14,17 @@ This document is the single entry point for foundation: what exists, how to
 run it, how to retarget it at wip-server, the one blocking divergence, the
 known harness nits, and the exact evidence index.
 
+**December 3 status update:** the source-byte-fidelity blocker is resolved
+by Cloud fix `f8a67b332d31fb7fdacdd80e14223849f1c44293`, pushed to main after
+local verification with all four conformance packages passing and no waiver.
+This reconciliation accompanies the authorized documentation push;
+automatic deployment completion is not verified here. See
+[`cloud-baseline-reconciliation.md` §9](cloud-baseline-reconciliation.md#9-december-3-local-correction-and-acceptance-reconciliation)
+for exact candidate hashes, run IDs, review and rollout limits. The original
+baseline results and December 2 workspace descriptions below remain
+historical evidence; they do not describe the patched candidate or today's
+repository delivery state. The separate harness follow-ups in §5 remain.
+
 ---
 
 ## 1. What exists
@@ -298,7 +309,11 @@ gap appears, the case records a skip with reason — never a silent pass
 
 ---
 
-## 4. Known unresolved divergence — **BLOCKING**
+## 4. Historical Cloud-baseline divergence — **BLOCKING when unpatched**
+
+The following diagnosis and failure apply to the unmodified pinned baseline.
+The December 3 local correction passes this case; see the status update above.
+No deployed-server resolution or historical-verdict rewrite is implied.
 
 ### `feedblob.exchange.source-byte-fidelity` — contract-REQUIRED violation in the Cloud baseline
 
