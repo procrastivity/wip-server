@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import socket
 import sqlite3
 import subprocess
@@ -45,10 +46,11 @@ def command(*args):
     return json.loads(p.stdout)
 
 
-def start(label):
+def start(label, preexec_fn=None):
     global process
     process = subprocess.Popen([str(BIN), "serve", "--state-dir", str(STATE)], cwd=RUN,
-                               stdout=(ROOT/(label+".out")).open("w"), stderr=(ROOT/(label+".err")).open("w"))
+                               stdout=(ROOT/(label+".out")).open("w"), stderr=(ROOT/(label+".err")).open("w"),
+                               preexec_fn=preexec_fn)
     for _ in range(200):
         assert process.poll() is None, "server exited; see retained logs"
         try:
@@ -330,6 +332,28 @@ try:
         data=bytes((i*31+i//251+17)%256 for i in range(n))
         verify(repo,data,owner)
     passed("response-loss + full process restart: exact retry/identity and all boundary bytes durable")
+    if os.environ.get("WIP_SERVER_QUAL_RESOURCE_FAULT") == "1":
+        import resource
+
+        def constrain_file_writes():
+            # A per-process file-write failure, not a product quota and not a
+            # claim that the physical disk or another filesystem was filled.
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (65536, 65536))
+
+        stop()
+        start("file-write-limited", preexec_fn=constrain_file_writes)
+        exhausted = bytes(range(256)) * 8192 + b"independent file-write failure tail"
+        ed = hashlib.sha256(exhausted).hexdigest()
+        put(repo, exhausted, owner, 500)
+        assert not sql("select 1 from repo_blobs where repo_id=? and digest=?", (repo["id"], ed))
+        verify(repo, small, owner)
+        stop()
+        start("after-file-write-failure")
+        assert not sql("select 1 from repo_blobs where repo_id=? and digest=?", (repo["id"], ed))
+        put(repo, exhausted, owner)
+        verify(repo, exhausted, owner)
+        passed("RLIMIT_FSIZE injected SQLite/WAL write failure returns no acknowledgement/partial blob; restart and exact retry recover (not physical disk exhaustion)")
     assert sql("pragma integrity_check")==[("ok",)]
     assert sql("pragma foreign_key_check")==[]
     versions={"go":subprocess.check_output(["go","version"],env=ENV,text=True).strip(),

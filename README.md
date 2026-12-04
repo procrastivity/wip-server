@@ -2,6 +2,8 @@
 
 Wip Server is a standalone community server for the Wip client. It provides the private runtime, shared account/organization/Repo APIs, publisher registration and immutable source exchange, verified SQLite BLOB storage, and owner-private live operator administration. Password login, create-and-pair, manual pairing, one-pass sync and foreground watch use the existing client. Public signup/mail and hosted Cloud workflows are not provided.
 
+See [Operating Wip Server](OPERATIONS.md) for standalone installation, private administration, stopped-state backups, older-snapshot recovery hazards and offline upgrades. Platform/runtime claims require executed qualification; cross-builds alone are not runtime passes.
+
 ## Runtime commands
 
 Build the standalone executable from this checkout:
@@ -25,6 +27,8 @@ dist/wip-server serve --state-dir /path/to/private-state
 `serve` reads hosting settings stored by `init`; it does not silently create missing state. Runtime health is available at `/health` and reports runtime/authentication/operator/synchronization capabilities. Health is not a claim that a client's histories have converged.
 
 Valid state initialized before operator support remains supported: after validating the existing database under the exclusive state lock, `serve` creates a missing owner-private `instance` sidecar from the stored runtime identity. Existing invalid or mismatched sidecars are refused, not overwritten. Missing or invalid databases still fail without replacement.
+
+After stopping Server and taking a complete stopped-state backup, `wip-server upgrade --state-dir /path/to/private-state` explicitly applies pending embedded migrations to supported existing state. It refuses an active owner, incompatible runtime metadata or unknown/non-prefix migration lineage. `serve` never migrates automatically. Migrations commit individually; a failure may leave earlier migrations applied, so keep ingress off and recover from the backup rather than assuming all-or-nothing rollback or a safe binary downgrade.
 
 ## Owner-private live operator administration
 

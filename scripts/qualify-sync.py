@@ -9,6 +9,7 @@ State is intentionally retained for independent inspection, including failures.
 import hashlib
 import http.client
 import http.server
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -18,11 +19,14 @@ import signal
 import socket
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from http.cookiejar import CookieJar
 
 
 def digest(raw):
@@ -30,7 +34,7 @@ def digest(raw):
 
 
 def rows(path, sql, args=()):
-    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as db:
         return db.execute(sql, args).fetchall()
 
 
@@ -287,7 +291,8 @@ def main():
             home = root / who
             checkout = home / "checkout"
             checkout.mkdir(parents=True)
-            env = dict(env_base, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"), XDG_DATA_HOME=str(home / "data"),
+            config_home = home / ("Library/Application Support" if sys.platform == "darwin" else "config")
+            env = dict(env_base, HOME=str(home), XDG_CONFIG_HOME=str(config_home), XDG_DATA_HOME=str(home / "data"),
                        XDG_CACHE_HOME=str(home / "cache"), WIP_DB_PATH=str(home / "store/wip.sqlite"))
             clients[who] = env, checkout, home
             execute(["git", "init", "-q", checkout])
@@ -377,6 +382,39 @@ def main():
         assert rows(server_db, "select digest,byte_length,content from repo_blobs where repo_id=?", (repo,)) == [(digest(spilled), len(spilled), spilled)]
         passed("restart preserves both distinct bindings; asymmetric inline/spilled histories and verbatim cached/received sources converge exactly")
 
+        # Optional operational qualification keeps the introduction-time journey
+        # unchanged unless explicitly requested. Only these disposable states are
+        # copied; the full directory is copied after the owner has closed SQLite.
+        recovery = os.environ.get("WIP_SERVER_QUAL_RECOVERY") == "1"
+        if recovery:
+            jar = CookieJar()
+            session_client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+
+            def session_http(method, suffix, payload=None):
+                headers = {"Content-Type": "application/json"}
+                if payload is not None:
+                    headers["X-XSRF-TOKEN"] = urllib.parse.unquote(next(c.value for c in jar if c.name == "XSRF-TOKEN"))
+                request = urllib.request.Request(endpoint + suffix, method=method, headers=headers,
+                                                 data=json.dumps(payload).encode() if payload is not None else None)
+                try:
+                    response = session_client.open(request, timeout=10)
+                except urllib.error.HTTPError as error:
+                    response = error
+                with response:
+                    return response.status, response.read()
+
+            assert session_http("GET", "/sanctum/csrf-cookie")[0] == 204
+            assert session_http("POST", "/login", {"email": "b@example.test", "password": (root / "b/password").read_text()})[0] == 200
+            assert session_http("GET", "/api/me")[0] == 200
+            stop_server()
+            snapshot = root / "stopped-snapshot"
+            shutil.copytree(state, snapshot)
+            with closing(sqlite3.connect(f"file:{snapshot / 'wip-server.sqlite'}?mode=ro", uri=True)) as saved:
+                assert saved.execute("pragma integrity_check").fetchall() == [("ok",)]
+                snapshot_dump = list(saved.iterdump())
+            snapshot_files = {p.name: digest(p.read_bytes()) for p in snapshot.iterdir() if p.is_file()}
+            start_server()
+
         # A source cannot be published until its spilled dependency PUT is acknowledged.
         extra = spilled + b"second distinct dependency\n"
         (root / "extra.txt").write_bytes(extra)
@@ -431,6 +469,73 @@ def main():
         records = [json.loads(line) for line in watcher_out.read_text().splitlines()]
         assert records[-1]["type"] == "stopped"
         passed("foreground watch applies exact remote content, distinguishes transport failure/recovery and exits orderly on SIGTERM")
+
+        if recovery:
+            path = f"/api/organizations/{org}/repos/{repo}"
+            newer_feed = rows(server_db, "select sequence,source from repo_changes where repo_id=? order by sequence", (repo,))
+            newer_clients = {who: {"cursor": rows(db(who), "select cursor from exchange_bindings")[0][0],
+                                  "exports": rows(db(who), "select * from exchange_exports"),
+                                  "events": rows(db(who), "select id,type,payload from events order by id")}
+                             for who in ("a", "b")}
+            assert len(newer_feed) > len(after)
+            assert all(v["cursor"] > len(after) for v in newer_clients.values())
+            # Post-snapshot access/password changes must not be mistaken for
+            # properties of an older backup. Retain the old client credentials.
+            operator("member", "remove", "--account", "a@example.test", "--organization", org, "--member", "b@example.test")
+            new_password = root / "changed-password"
+            new_password.write_text("changed disposable password after snapshot")
+            new_password.chmod(0o600)
+            operator("account", "reset-password", "--account", "b@example.test", "--password-file", new_password)
+            assert http("b", "GET", path + "/changes")[0] == 401
+            assert session_http("GET", "/api/me")[0] == 401
+            stop_server()
+            # Preserve newest service state independently before old restore.
+            newest = root / "newest-stopped-state"
+            shutil.copytree(state, newest)
+            shutil.rmtree(state)
+            shutil.copytree(snapshot, state)
+            assert {p.name: digest(p.read_bytes()) for p in state.iterdir() if p.is_file()} == snapshot_files
+            with closing(sqlite3.connect(f"file:{server_db}?mode=ro", uri=True)) as restored:
+                assert restored.execute("pragma integrity_check").fetchall() == [("ok",)]
+                assert list(restored.iterdump()) == snapshot_dump
+            start_server()
+            assert http("b", "GET", path + "/changes")[0] == 200  # resurrected credential AND membership
+            assert session_http("GET", "/api/me")[0] == 200  # restored authenticated session
+            assert rows(server_db, "select publisher_id,group_id,source,sequence from repo_changes where repo_id=? order by sequence", (repo,)) == after
+            assert rows(server_db, "select digest,byte_length,content from repo_blobs where repo_id=?", (repo,)) == [(digest(spilled), len(spilled), spilled)]
+            # Deliberate negative control on an isolated endpoint only: normal
+            # sync does not rewind a newer cursor or replay acknowledged exports.
+            sync("a")
+            assert rows(db("a"), "select cursor from exchange_bindings")[0][0] == newer_clients["a"]["cursor"]
+            assert rows(db("a"), "select * from exchange_exports") == newer_clients["a"]["exports"]
+            assert rows(db("a"), "select id,type,payload from events order by id") == newer_clients["a"]["events"]
+            assert len(rows(server_db, "select sequence from repo_changes where repo_id=?", (repo,))) == len(after)
+            # Operator reconciliation happens before ingress is reopened in a
+            # real restore. Exercise all-account credential invalidation here.
+            for who in ("a", "b", "outsider"):
+                operator("account", "reset-password", "--account", who + "@example.test", "--password-file", new_password)
+            for who in ("a", "b"):
+                assert http(who, "GET", path + "/changes")[0] == 401
+            assert session_http("GET", "/api/me")[0] == 401
+            assert rows(server_db, "select count(*) from bearer_tokens")[0][0] == 0
+            assert rows(server_db, "select count(*) from sessions where user_id is not null")[0][0] == 0
+            (root / "recovery-summary.json").write_text(json.dumps({
+                "snapshot_files_sha256": snapshot_files, "snapshot_feed": len(after),
+                "newer_feed": len(newer_feed), "newer_cursors": {k: v["cursor"] for k, v in newer_clients.items()},
+                "exact_stopped_restore": True, "resurrected_access_and_token_demonstrated": True,
+                "routine_sync_did_not_repair_rollback": True, "all_restored_credentials_invalidated": True,
+                "same_endpoint_resumption": "UNSAFE: keep ingress and writers off pending explicit reconciliation"}, indent=2))
+            passed("stopped full-directory restore matches exact snapshot; older state resurrects access/credentials and loses newer acknowledged history; normal sync cannot reconcile rollback; all-account recovery invalidates restored credentials")
+            stop_server()
+            shutil.rmtree(state)
+            shutil.copytree(newest, state)
+            start_server()
+            # Resume the ordinary journey using the newest saved state and a
+            # supported fresh login, never a binding reset or identity rotation.
+            operator("member", "provision", "--account", "a@example.test", "--organization", org, "--member", "b@example.test", "--role", "member")
+            cli("b", "plumbing", "sync", "logout", "--connection", "test")
+            cli("b", "plumbing", "sync", "login", "--server", endpoint, "--connection", "test", "--email", "b@example.test", "--password-file", new_password)
+            assert status("b")["Binding"] == binding_b
 
         path = f"/api/organizations/{org}/repos/{repo}"
         private_path = f"/api/organizations/{personal}/repos/{other}"
