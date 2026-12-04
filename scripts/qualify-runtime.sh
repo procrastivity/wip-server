@@ -1,6 +1,10 @@
 #!/bin/sh
 set -u
 
+TMPDIR=${TMPDIR:-$HOME/.cache/wip-go-tmp}
+mkdir -p "$TMPDIR" || exit 1
+export TMPDIR
+
 fail() {
     printf 'FAIL %s\n' "$*" >&2
     exit 1
@@ -12,7 +16,9 @@ command -v curl >/dev/null 2>&1 || fail 'curl is required'
 command -v python3 >/dev/null 2>&1 || fail 'python3 is required'
 command -v strace >/dev/null 2>&1 || fail 'strace is required for deterministic drain qualification'
 
-ROOT=$(mktemp -d /tmp/wip-server-runtime-qual.XXXXXX) || fail 'create disposable root'
+BASE=${WIP_SERVER_QUAL_BASE:-$HOME/.cache/wip-server-qualification}
+mkdir -p "$BASE" || fail 'create qualification base'
+ROOT=$(mktemp -d "$BASE/wip-server-runtime-qual.XXXXXX") || fail 'create disposable root'
 RUN="$ROOT/run"
 STATE="$ROOT/state"
 mkdir -p "$RUN"
@@ -112,6 +118,9 @@ empty_rc=$?
 printf 'INFO empty_state_rc=%s message=%s\n' "$empty_rc" "$(cat empty.err)"
 pass 'serve empty/misconfigured state refused without mutation'
 
+# Matter 2 initialized valid state before the operator identity sidecar existed.
+# Model that format without touching an original state directory.
+mv "$STATE/instance" "$ROOT/initialized-instance.saved" || fail 'preserve sidecar for legacy-state control'
 BEFORE=$(sha256sum "$STATE/wip-server.sqlite" | awk '{print $1}')
 "$RUN/wip-server" serve --state-dir "$STATE" >first.out 2>first.err &
 FIRST_PID=$!
@@ -122,6 +131,9 @@ FIRST_HEALTH=$(wait_health) || {
 printf 'INFO first_health=%s\n' "$FIRST_HEALTH"
 [ "$(printf '%s' "$FIRST_HEALTH" | json_field runtime_id)" = "$FIRST_ID" ] || fail 'health runtime identity mismatch'
 pass 'first serve became healthy with stable runtime identity'
+[ "$(cat "$STATE/instance")" = "$FIRST_ID" ] || fail 'legacy-state sidecar changed runtime identity'
+[ "$(stat -c '%a' "$STATE/instance")" = 600 ] || fail 'legacy-state sidecar is not owner-private'
+pass 'accepted pre-operator state remains servable with the same identity and private sidecar'
 
 SPOOFED=$(curl -fsS --max-time 2 -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: attacker.example' "http://127.0.0.1:$PORT/health")
 [ "$(printf '%s' "$SPOOFED" | json_field secure)" = 'False' ] || [ "$(printf '%s' "$SPOOFED" | json_field secure)" = 'false' ] || fail 'untrusted forwarded proto influenced health security evidence'
@@ -206,18 +218,20 @@ response = None
 for index in range(request_index + 1, len(lines)):
     line = lines[index]
     match = re.match(r'\s*(\d+)\s+write\((\d+),', line)
-    if not match or int(match.group(1)) != request_pid or int(match.group(2)) != request_fd:
+    # A Go request goroutine may move between OS threads after the read.
+    # Correlate its socket, then require the write to resume on its writer thread.
+    if not match or int(match.group(2)) != request_fd:
         continue
     if 'HTTP/1.1 200 OK' not in line or '<unfinished' not in line:
         continue
     size_match = re.search(r',\s*(\d+)\s*<unfinished', line)
     if not size_match:
         raise SystemExit('unfinished response write size was not captured')
-    response = (index, int(size_match.group(1)))
+    response = (index, int(size_match.group(1)), int(match.group(1)))
     break
 if response is None:
-    raise SystemExit('unfinished HTTP 200 write on the request thread/fd was not observed')
-response_index, response_size = response
+    raise SystemExit('unfinished HTTP 200 write on the request socket was not observed')
+response_index, response_size, response_pid = response
 
 sigterm_index = None
 for index in range(response_index + 1, len(lines)):
@@ -230,7 +244,7 @@ if sigterm_index is None:
 resumed = None
 for index in range(sigterm_index + 1, len(lines)):
     match = re.match(r'\s*(\d+)\s+<\.\.\. write resumed>\)\s*=\s*(\d+)', lines[index])
-    if match and int(match.group(1)) == request_pid:
+    if match and int(match.group(1)) == response_pid:
         resumed = (index, int(match.group(2)))
         break
 if resumed is None:
@@ -238,7 +252,7 @@ if resumed is None:
 resumed_index, resumed_size = resumed
 if resumed_size != response_size:
     raise SystemExit(f'resumed write byte count {resumed_size} does not match pending response write byte count {response_size}')
-print(f'correlated thread={request_pid} fd={request_fd} request_line={request_index + 1} unfinished_line={response_index + 1} sigterm_line={sigterm_index + 1} resumed_line={resumed_index + 1} response_bytes={response_size}')
+print(f'correlated read_thread={request_pid} write_thread={response_pid} fd={request_fd} request_line={request_index + 1} unfinished_line={response_index + 1} sigterm_line={sigterm_index + 1} resumed_line={resumed_index + 1} response_bytes={response_size}')
 PYTRACE
 python3 "$ROOT/check-drain-trace.py" drain.trace >drain-trace-check.out 2>&1 || { cat drain-trace-check.out >&2; fail 'syscall trace does not correlate the pending response thread/write across SIGTERM'; }
 printf 'INFO drain_trace_%s\n' "$(cat drain-trace-check.out)"

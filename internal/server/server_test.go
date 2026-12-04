@@ -126,3 +126,37 @@ func TestValidateSettingsAcceptsDirectHTTPAndRejectsBadProxy(t *testing.T) {
 		t.Fatalf("bad proxy validation error = %v", err)
 	}
 }
+
+func TestOperatorShutdownPreservesReplacementPath(t *testing.T) {
+	// Keep the path within the Unix socket address limit even with a long TMPDIR.
+	stateDir, err := os.MkdirTemp("", "op-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(stateDir)
+	assembly, err := shared.OpenSQLite(filepath.Join(stateDir, databaseFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer assembly.Close()
+	operator, err := startOperatorSocket(stateDir, "review-instance", &shared.Foundation{Assembly: assembly})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer operator.Close()
+	path := filepath.Join(stateDir, operatorSocketFile)
+	if err := os.Rename(path, path+".original"); err != nil {
+		t.Fatal(err)
+	}
+	const replacement = "not the operator socket"
+	if err := os.WriteFile(path, []byte(replacement), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := operator.Close(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != replacement {
+		t.Fatalf("shutdown changed replacement path: %q, %v", got, err)
+	}
+}

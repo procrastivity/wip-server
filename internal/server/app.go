@@ -124,6 +124,9 @@ func initialize(ctx context.Context, stateDir string, initial settings) error {
 	if closeErr != nil {
 		return fmt.Errorf("close reopened initialized state: %w", closeErr)
 	}
+	if err := writeInstanceIdentity(stateDir, runtimeID); err != nil {
+		return err
+	}
 
 	out, _ := json.Marshal(map[string]any{
 		"initialized": true,
@@ -222,16 +225,28 @@ func serve(ctx context.Context, stateDir string) error {
 		_ = assembly.Close()
 		return err
 	}
+	if err := validateInstanceIdentity(stateDir, runtimeID); err != nil {
+		_ = assembly.Close()
+		return err
+	}
 
 	app, err := newHTTPApplication(stateDir, runtimeSettings, assembly, runtimeID)
 	if err != nil {
 		_ = assembly.Close()
 		return fmt.Errorf("build HTTP application: %w", err)
 	}
+	foundation := &shared.Foundation{Assembly: assembly}
+	operator, err := startOperatorSocket(stateDir, runtimeID, foundation)
+	if err != nil {
+		_ = app.Close()
+		_ = assembly.Close()
+		return fmt.Errorf("start owner-private operator transport: %w", err)
+	}
 	serveErr := app.Serve(ctx, runtimeSettings.listenAddress())
+	operatorErr := operator.Close()
 	closeErr := app.Close()
 	assemblyErr := assembly.Close()
-	return errors.Join(serveErr, closeErr, assemblyErr)
+	return errors.Join(serveErr, operatorErr, closeErr, assemblyErr)
 }
 
 func newHTTPApplication(stateDir string, runtimeSettings settings, assembly *shared.Assembly, runtimeID string) (*laravel.App, error) {
@@ -264,6 +279,17 @@ func newHTTPApplication(stateDir string, runtimeSettings settings, assembly *sha
 				route.Get("/health", func(r *web.Request) *web.Response {
 					return healthResponse(r, assembly, runtimeID)
 				})
+				foundationHandler := shared.NewFoundationHandler(&shared.Foundation{Assembly: assembly})
+				for _, pattern := range []string{
+					"/api/{path...}",
+					"/sanctum/csrf-cookie",
+					"/login",
+					"/logout",
+					"/user/confirm-password",
+					"/tokens",
+				} {
+					route.Handle(pattern, foundationHandler)
+				}
 			},
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
@@ -303,7 +329,8 @@ func healthResponse(r *web.Request, assembly *shared.Assembly, runtimeID string)
 		"capabilities": map[string]bool{
 			"runtime_storage": true,
 			"synchronization": false,
-			"authentication":  false,
+			"authentication":  true,
+			"operator_socket": true,
 		},
 	}
 	if !ready {

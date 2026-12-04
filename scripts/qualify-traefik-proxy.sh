@@ -1,6 +1,10 @@
 #!/bin/sh
 set -u
 
+TMPDIR=${TMPDIR:-$HOME/.cache/wip-go-tmp}
+mkdir -p "$TMPDIR" || exit 1
+export TMPDIR
+
 fail() {
     printf 'FAIL %s\n' "$*" >&2
     exit 1
@@ -20,7 +24,9 @@ command -v openssl >/dev/null 2>&1 || fail 'openssl is required'
 
 TRAEFIK_VERSION=v3.8.0
 TRAEFIK_SHA256=266f4b02a3c9d16880c6d913053c6358df8163e296b6f0899ed4544d0a742bd6
-ROOT=$(mktemp -d /tmp/wip-server-proxy-qual.XXXXXX) || fail 'create disposable root'
+BASE=${WIP_SERVER_QUAL_BASE:-$HOME/.cache/wip-server-qualification}
+mkdir -p "$BASE" || fail 'create qualification base'
+ROOT=$(mktemp -d "$BASE/wip-server-proxy-qual.XXXXXX") || fail 'create disposable root'
 RUN="$ROOT/run"
 STATE="$ROOT/state"
 TOOLS="$ROOT/tools"

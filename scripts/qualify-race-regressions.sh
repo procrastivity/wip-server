@@ -1,6 +1,10 @@
 #!/bin/sh
 set -u
 
+TMPDIR=${TMPDIR:-$HOME/.cache/wip-go-tmp}
+mkdir -p "$TMPDIR" || exit 1
+export TMPDIR
+
 fail() {
     printf 'FAIL %s\n' "$*" >&2
     exit 1
@@ -11,7 +15,9 @@ pass() {
 command -v python3 >/dev/null 2>&1 || fail 'python3 is required'
 command -v strace >/dev/null 2>&1 || fail 'strace is required for deterministic syscall-delay race qualification'
 
-ROOT=$(mktemp -d /tmp/wip-server-race-qual.XXXXXX) || fail 'create disposable root'
+BASE=${WIP_SERVER_QUAL_BASE:-$HOME/.cache/wip-server-qualification}
+mkdir -p "$BASE" || fail 'create qualification base'
+ROOT=$(mktemp -d "$BASE/wip-server-race-qual.XXXXXX") || fail 'create disposable root'
 printf 'INFO disposable_root=%s\n' "$ROOT"
 SERVER_SRC=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 SHARED_SRC=$(CDPATH= cd -- "$SERVER_SRC/../wip-sync" && pwd)
@@ -20,8 +26,12 @@ SHARED_SRC=$(CDPATH= cd -- "$SERVER_SRC/../wip-sync" && pwd)
 mkdir -p "$ROOT/control/wip-server" "$ROOT/control/wip-sync"
 cp -a "$SERVER_SRC/cmd" "$SERVER_SRC/internal" "$SERVER_SRC/go.mod" "$SERVER_SRC/go.sum" "$ROOT/control/wip-server/" || fail 'copy wip-server control source'
 cp -a "$SHARED_SRC/cmd" "$SHARED_SRC/shared" "$SHARED_SRC/go.mod" "$SHARED_SRC/go.sum" "$ROOT/control/wip-sync/" || fail 'copy wip-sync control source'
-python3 - "$ROOT/control/wip-server/internal/server/app.go" <<'PY'
+python3 - "$ROOT/control/wip-server/internal/server/app.go" "$ROOT/control/wip-server/internal/server/operator.go" <<'PY'
 import sys
+operator_path = sys.argv[2]
+operator_source = open(operator_path).read()
+operator_source = operator_source.replace('os.O_WRONLY|os.O_CREATE|os.O_EXCL', 'os.O_WRONLY|os.O_CREATE|os.O_TRUNC', 1)
+open(operator_path, 'w').write(operator_source)
 path = sys.argv[1]
 s = open(path).read()
 s = s.replace('lock, err := acquireInitialOwnership(filepath.Join(stateDir, lockFile))', 'lock, err := acquireOwnership(filepath.Join(stateDir, lockFile), true)', 1)
