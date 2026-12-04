@@ -1,0 +1,23 @@
+# Initial private-backend profile for Xcind's Docker/Traefik ingress. The
+# server has no published host port; Xcind owns the external HTTPS route.
+services:
+  server:
+    build:
+      context: ../..
+      dockerfile: deploy/xcind/Dockerfile
+    image: wip-server/app:dev
+    pull_policy: build
+    restart: unless-stopped
+    volumes:
+      - wip-server-state:/var/lib/wip-server
+
+volumes:
+  wip-server-state:
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        # Keep this aligned with the --trusted-proxy value used at init.
+        - subnet: "${WIP_SERVER_PROXY_SUBNET:-10.89.40.0/24}"
