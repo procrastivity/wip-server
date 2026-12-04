@@ -280,6 +280,10 @@ func newHTTPApplication(stateDir string, runtimeSettings settings, assembly *sha
 					return healthResponse(r, assembly, runtimeID)
 				})
 				foundationHandler := shared.NewFoundationHandler(&shared.Foundation{Assembly: assembly})
+				// Blob receive owns its bounded raw stream. The framework's
+				// default 2 MiB body limit would reject valid 32 MiB blobs.
+				route.Handle("/api/organizations/{org}/repos/{repo}/blobs/{digest}", foundationHandler).
+					Limits(web.Limits{Body: web.NoLimit, Uploads: web.NoLimit})
 				for _, pattern := range []string{
 					"/api/{path...}",
 					"/sanctum/csrf-cookie",
