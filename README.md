@@ -1,6 +1,6 @@
 # wip-server
 
-Wip Server — a standalone community server intended to be compatible with the Wip client. The current implementation provides the private server runtime, embedded shared account/organization/Repo foundation APIs, and owner-private live operator administration. Synchronization feed/blob exchange, publisher registration, public signup/mail, and complete client pairing remain outside this implementation stage.
+Wip Server is a standalone community server for the Wip client. It provides the private runtime, shared account/organization/Repo APIs, publisher registration and immutable source exchange, verified SQLite BLOB storage, and owner-private live operator administration. Password login, create-and-pair, manual pairing, one-pass sync and foreground watch use the existing client. Public signup/mail and hosted Cloud workflows are not provided.
 
 ## Runtime commands
 
@@ -22,7 +22,7 @@ Serve the initialized state:
 dist/wip-server serve --state-dir /path/to/private-state
 ```
 
-`serve` reads hosting settings stored by `init`; it does not silently create missing state. Runtime health is available at `/health` and reports runtime/authentication/operator capabilities; synchronization remains false until feed/blob exchange is implemented.
+`serve` reads hosting settings stored by `init`; it does not silently create missing state. Runtime health is available at `/health` and reports runtime/authentication/operator/synchronization capabilities. Health is not a claim that a client's histories have converged.
 
 Valid state initialized before operator support remains supported: after validating the existing database under the exclusive state lock, `serve` creates a missing owner-private `instance` sidecar from the stored runtime identity. Existing invalid or mismatched sidecars are refused, not overwritten. Missing or invalid databases still fail without replacement.
 
@@ -41,7 +41,15 @@ dist/wip-server operator --state-dir /path/to/private-state account create --nam
 dist/wip-server operator --state-dir /path/to/private-state account reset-password --account ada@example.test --password-file /private/password
 ```
 
-Available families are `account list/create/reset-password`, `organization list/create/update`, `member list/provision/set/remove`, and `repo list/create/update`. Account, organization, and Repo selectors use precise numeric IDs, emails, ULIDs, or slugs. A selector may be omitted only when exactly one eligible target is visible; otherwise the command refuses before mutation instead of guessing the first match. Responses report the resolved account/organization/Repo target for state-changing operations.
+Available families are `account list/create/reset-password`, `organization list/create/update`, `member list/provision/set/remove`, `repo list/create/update`, and `publisher list/revoke/restore`. Account, organization, and Repo selectors use precise numeric IDs, emails, ULIDs, or slugs. A selector may be omitted only when exactly one eligible target is visible; otherwise the command refuses before mutation instead of guessing the first match. Responses report the resolved account/organization/Repo target for state-changing operations.
+
+Publisher revoke/restore requires the exact retained `--publisher` UUID and accepts the same `--account`, `--organization` and `--repo` selectors. `publisher list` shows registration ownership and revocation state. Revocation uses the selected registration owner or organization owner; restoration is a trusted private-operator action and preserves the original publisher owner and publications. Routine registration never restores a revoked publisher. Eligible organization members can still read already accepted history; revocation cannot claw back downloaded data.
+
+## Synchronization and Repo deletion
+
+Pairing is explicit; Git remotes never silently select a destination. Required blobs upload before source publication. Incoming exact source evidence and cursor commit before fetching dependencies or applying them. Explicit client `sync run` performs one pass: a newly received spilled-content group may wait for the next pass. `sync watch` and `sync run --all` perform progress-bounded catch-up. Missing bytes remain pending; transport failures preserve evidence for retry. Blob bytes and metadata share a SQLite transaction, with exact 32 MiB acceptance and verified reads.
+
+The client's `plumbing sync repo delete --connection NAME --org ORG_ID --server-repo REPO_ID --dry-run` requests an online owner-authorized preview. Remove `--dry-run` to confirm deletion (or use `--yes`). Only the exact selected Repo's sources, publishers, BLOB metadata/bytes and Repo row are deleted, atomically; unrelated Repos and local client work/bindings remain. Preview counts are informational, not a reservation; current credentials and ownership are checked again at deletion. Success is an empty `204`, while an uncertain transport outcome must be reconciled using that same retained target. A subsequent `404` means absent **or inaccessible**, not confirmed deletion; privileged inspection may be needed. No tombstone/recreation/slug-retarget protocol is implied. SQLite reuses freed pages; deletion does not promise file shrinkage or automatic VACUUM.
 
 The same executable can be invoked through ordinary SSH on the Server host; no public operator endpoint is exposed:
 
@@ -61,4 +69,4 @@ For an HTTPS reverse-proxy deployment, initialize with the deliberate external H
 
 The repository carries focused disposable-state qualification scripts rather than a broad conformance platform. `scripts/qualify-runtime.sh` preserves the private runtime/storage/drain controls, `scripts/qualify-operator-foundation.sh` exercises owner-private live administration including local SSH transport, `scripts/qualify-operator-tenancy.sh` exercises credential/tenancy/target safety, and `scripts/qualify-compiled-client.py` builds the real Server plus the real Wip client checkout and exercises password login, numeric identity pinning, paginated discovery, bearer/session controls, operator recovery, and foundation Repo creation/replay against a disposable loopback Server. `WIP_CLIENT_CHECKOUT` can select the client checkout; missing prerequisites fail rather than skip.
 
-The compiled-client qualification intentionally stops before publisher registration and complete pairing. Those operations require later synchronization feed/blob/registration implementation; no fake registration endpoint or client-side completion claim is provided.
+`scripts/qualify-sync.py` extends that foundation qualification through complete terminal create-and-pair (including lost-response recovery), independent manual pairing, asymmetric inline/spilled history, exact sources/bytes, dependency loss/interruption/restart, foreground watch, revocation and owner-only scoped deletion. Supply `WIP_SERVER_BINARY`, `WIP_CLIENT_BINARY` and `WIP_SERVER_QUAL_BASE` explicitly. It uses synthetic isolated client homes/config/credentials/stores/checkouts and source-free Server state on loopback. A forwarding fault proxy drops/truncates/holds real responses; it does not implement substitute APIs. Failed evidence is retained. Product history is authored through real client verbs; only missing-blob storage corruption is injected directly into disposable Server state. Operational backup/upgrade, public TLS/Xcind, load and four-platform qualification remain separate work.

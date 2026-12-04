@@ -32,7 +32,7 @@ func runOperator(args []string, stdout io.Writer) error {
 		remaining = append(remaining, args[i])
 	}
 	if len(remaining) < 2 {
-		return errors.New("usage: wip-server operator [--state-dir PATH] account list|create|reset-password | organization list|create|update | member list|provision|set|remove | repo list|create|update [options]")
+		return errors.New("usage: wip-server operator [--state-dir PATH] account list|create|reset-password | organization list|create|update | member list|provision|set|remove | repo list|create|update | publisher list|revoke|restore [options]")
 	}
 	family, action := remaining[0], remaining[1]
 	flags := flag.NewFlagSet("operator "+family+" "+action, flag.ContinueOnError)
@@ -49,6 +49,7 @@ func runOperator(args []string, stdout io.Writer) error {
 	clearRemote := flags.Bool("clear-remote", false, "clear the Repo remote URL")
 	creationKey := flags.String("creation-key", "", "exact Repo creation UUID; generated when omitted")
 	passwordFile := flags.String("password-file", "", "owner-private regular file containing the password")
+	publisher := flags.String("publisher", "", "exact retained publisher UUID")
 	if err := flags.Parse(remaining[2:]); err != nil {
 		return err
 	}
@@ -67,9 +68,14 @@ func runOperator(args []string, stdout io.Writer) error {
 		"slug":         *slug,
 		"role":         *role,
 		"creation_key": *creationKey,
+		"publisher":    *publisher,
 	}
 	switch operation {
-	case "account.list", "organization.list", "repo.list":
+	case "account.list", "organization.list", "repo.list", "publisher.list":
+	case "publisher.revoke", "publisher.restore":
+		if strings.TrimSpace(*publisher) == "" {
+			return errors.New("publisher revoke/restore requires --publisher with the exact retained UUID")
+		}
 	case "account.create":
 		if strings.TrimSpace(*name) == "" || strings.TrimSpace(*email) == "" {
 			return errors.New("account create requires --name and --email")
@@ -113,7 +119,7 @@ func runOperator(args []string, stdout io.Writer) error {
 			params["remote_url"] = *remoteURL
 		}
 	default:
-		return fmt.Errorf("unknown operator command %q; use account list/create/reset-password, organization list/create/update, member list/provision/set/remove, or repo list/create/update", family+" "+action)
+		return fmt.Errorf("unknown operator command %q; use account list/create/reset-password, organization list/create/update, member list/provision/set/remove, repo list/create/update, or publisher list/revoke/restore", family+" "+action)
 	}
 
 	stateDir, err := resolveStateDir(stateValue)

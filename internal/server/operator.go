@@ -521,6 +521,28 @@ func (s *operatorServer) dispatch(operation string, params map[string]any) (any,
 			return nil, err
 		}
 		return map[string]any{"target": targetSummary(user, &org, &updated), "repo": updated}, nil
+	case "publisher.list", "publisher.revoke", "publisher.restore":
+		user, org, repo, err := s.resolveAccountOrganizationRepo(params)
+		if err != nil {
+			return nil, err
+		}
+		publisher := stringParam(params, "publisher")
+		switch operation {
+		case "publisher.revoke":
+			err = f.RevokePublisher(ctx, org.ID, repo.ID, user.ID, publisher)
+		case "publisher.restore":
+			// The owner-private operator is the only restoration authority.
+			// It does not transfer the registration to the selected account.
+			err = f.RestorePublisher(ctx, org.ID, repo.ID, publisher)
+		}
+		if err != nil {
+			return nil, err
+		}
+		publishers, err := f.ListPublishers(ctx, org.ID, repo.ID, user.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"target": targetSummary(user, &org, &repo), "publishers": publishers}, nil
 	default:
 		return nil, fmt.Errorf("unknown operator operation %q", operation)
 	}

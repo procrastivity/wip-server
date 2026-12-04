@@ -336,7 +336,7 @@ func healthResponse(r *web.Request, assembly *shared.Assembly, runtimeID string)
 		"time":           time.Now().UTC().Format(time.RFC3339),
 		"capabilities": map[string]bool{
 			"runtime_storage": true,
-			"synchronization": false,
+			"synchronization": true,
 			"authentication":  true,
 			"operator_socket": true,
 		},

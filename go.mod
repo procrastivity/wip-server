@@ -5,7 +5,7 @@ go 1.27
 toolchain go1.27.4
 
 require (
-	github.com/procrastivity/wip-sync v0.0.0-20261204185820-45b12f5bd18b
+	github.com/procrastivity/wip-sync v0.0.0-20261204205138-6eb2453f5d49
 	go.laravel.com v0.1.1
 )
 
