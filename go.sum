@@ -51,6 +51,8 @@ github.com/ncruces/go-strftime v1.1.0 h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL
 github.com/ncruces/go-strftime v1.1.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
 github.com/procrastivity/wip-sync v0.0.0-20261204185820-45b12f5bd18b h1:cHHXoF3aV/aPO/r4lFlmAFLCW3q+SCsxBfHOVQJlHeU=
 github.com/procrastivity/wip-sync v0.0.0-20261204185820-45b12f5bd18b/go.mod h1:o/muQPfshZsORppfrbJySobrkbjznjZtOu5YKDgamJo=
+github.com/procrastivity/wip-sync v0.0.0-20261204205138-6eb2453f5d49 h1:hGNOXxjJUcMG41vPArdz4BvrMqRfzkLpos0+bamePzc=
+github.com/procrastivity/wip-sync v0.0.0-20261204205138-6eb2453f5d49/go.mod h1:o/muQPfshZsORppfrbJySobrkbjznjZtOu5YKDgamJo=
 github.com/redis/go-redis/v9 v9.23.0 h1:/TTVdJa8BRNsybwwGGnmiYktHNlUXtbOQxlWpHBPL3s=
 github.com/redis/go-redis/v9 v9.23.0/go.mod h1:EWP2UUk+XDaI1s5nQB5mablZN6vccXlmBQTyfnF87D0=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=
