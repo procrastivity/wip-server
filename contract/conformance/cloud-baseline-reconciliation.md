@@ -13,6 +13,13 @@
   `github.com/procrastivity/wip-server/contract/fixtures`, Go 1.26.4,
   `fixture_set_version 0.1.0-skeleton` (recorded in every `run.json`).
 
+**December 3 reconciliation:** the source-byte-fidelity blocker is resolved
+by verified Cloud fix `f8a67b332d31fb7fdacdd80e14223849f1c44293`, pushed to
+main. The unmodified baseline still fails; deployment is not verified here.
+Section 9 records the candidate, passing evidence and review.
+Sections 1–8 retain the December 2 historical failure; no failure was waived
+or reclassified as a pass.
+
 ## 1. Tested revisions
 
 | Component | Revision | How verified |
@@ -263,3 +270,79 @@ step-06 acceptance this is a material unresolved divergence-equivalent
 explicitly waived per §6.2. All other 20 cases pass on both positive and
 negative controls; evidence is complete, secret-clean, and reproducible
 from the pinned revisions in §1.
+
+## 9. December 3 local correction and acceptance reconciliation
+
+**Disposition: resolved for the tested local candidate.** Cloud at
+`478c6c6b180361a211568356f21ffda03e848dc7` plus the subsequently committed change
+`$middleware->trimStrings(except: ['changes.*.source']);` in
+`bootstrap/app.php` preserves the source string before validation/storage.
+The existing `tests/Feature/ExchangeTest.php` additionally checks padded
+sources, exact replay/download, a whitespace-only conflicting retry and
+ordinary organization-name trimming. No fixture assertions, profile
+requirements, historical records or database schema were changed.
+
+Candidate identity (SHA-256 of file contents):
+
+- `bootstrap/app.php`: `c912a1d0a833d809b67769e136e1dfdf7ea25fc12964f764e17624bd34a9f8a6`
+- `tests/Feature/ExchangeTest.php`: `afb780041992ad0cbed8df2f0ca95256164ad2b4337c3638ad62ba0b4ae1cec9`
+- Cloud patch: `e07a8debf8fc68c57d1df57221be01ae404fd3c34f629659f4f4c7472875c778`
+
+The unchanged conformance case and extended Cloud regression failed before
+the fix and passed afterward. Initial reproduction used the older local
+Cloud checkout `50b4aa2`; its affected bootstrap/controller/test files were
+identical to the baseline above. Final runs below used that baseline plus
+exactly the two modified files, fixtures at Wip Server
+`7894b54e656a518f1719214c9e18d50bb041c908`, unchanged Wip client
+`169fbbf3aeb4e16830591050b8007fc1403b6bc3`, Go 1.24.10, PHP 8.5.13,
+locked Laravel 13.42.0 and disposable PostgreSQL 17.12 with UTF-8.
+
+| Final package | Verdict | Run ID |
+|---|---|---|
+| Smoke | PASS | `20261203t140616z-9f5ae606` |
+| Authentication lifecycle, including web-flow evidence | PASS, 12 records | `20261203t140851z-ccd74796` |
+| Feed/blob, including `feedblob.exchange.source-byte-fidelity` | PASS, 11 cases | `20261203t140648z-6be072d7` |
+| Unchanged-client journeys, including two-client sync/watch | PASS, 12 records | `20261203t140708z-ebf67c17` |
+
+Packages ran with `go test -count=1 -timeout=10m` against a local-only
+descriptor pinned to the Cloud baseline above. Each final summary reports
+zero open divergences and `secrets_leak: false`; each target reports
+`revision_match: true` and the two modified files. Authentication was rerun
+with the canonical evidence layout to include all parallel web-flow records.
+The full Cloud `php vendor/bin/phpunit` run passed 113 tests / 1,219
+assertions; fixture/runner unit checks, Pint and `git diff --check` passed.
+
+**Review:** independent read-only review found no blocking correctness,
+security or regression findings. Installed Laravel's dotted-key wildcard
+exception preserves only the matching source field, existing validation
+and strict retry comparison remain active, and ordinary trimming remains.
+Optional additional PHP edge-case tests were not required for acceptance;
+the unchanged conformance case also tests canonical-first/padded-retry.
+
+**Limits:** an earlier concurrent Cloud run missed an existing blob-deadline
+wall-clock bound (0.877 seconds versus 0.8); the serial full run passed
+unchanged. Its cause is not established. Test setup failures from SQL_ASCII
+and temporary client credentials beneath a checkout were corrected without
+product workarounds. Previously trimmed source bytes cannot be reconstructed
+by this patch; retrying their original padded source now correctly conflicts
+with the stored row. Existing feed history was not rewritten or audited.
+
+**Acceptance and delivery:** the previously blocking behavior now has passing
+local evidence without a waiver. This does not retroactively justify the
+December 2 Done transition, certify an unpatched server or resolve the
+separate harness follow-ups in `phase-handoff.md` §5. The correction is
+now committed and pushed to main as
+[`f8a67b3`](https://github.com/procrastivity/wip-cloud/commit/f8a67b332d31fb7fdacdd80e14223849f1c44293).
+Beau authorized the push with its automatic deployment consequence;
+deployment completion is not verified here. The tested file hashes above
+match the committed files. A local Matter finding records this
+reconciliation without reopening/finishing nodes or starting a dispatch;
+it is not yet synced to Cloud. This reconciliation accompanies the authorized
+documentation push. Any re-pin to a released fixing revision remains a
+separate action; no live conformance rerun is implied.
+
+Evidence, descriptor, logs and patch are retained in this planning Orb at
+`/home/user/workspace/repo/.amp/in/orb-backup/source-fidelity/` (final
+directories: `final-smoke`, `final-authlifecycle-canonical`, `final-feedblob`,
+`final-clientjourneys`). The human-readable ongoing record is
+[Self-hosted Wip compatibility](https://ampcode.com/artifacts/self-hosted-wip-compatibility-37dfe59c-458b-4ee8-b31e-5218c289ec25).

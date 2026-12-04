@@ -73,7 +73,10 @@ Per run: `../evidence/runs/<UTC-ts>-<target>-<runid8>/` with `run.json`
 `PASS` / `DIVERGENT` / `INCOMPLETE` / `FAIL`; `secrets_leak` invalidates a
 run. Process exit is non-zero unless every package verdict is `PASS`.
 
-Current known state: `feedblob.exchange.source-byte-fidelity` FAILs the
-Cloud baseline on a contract-REQUIRED byte-fidelity defect (TrimStrings) —
-see `../conformance/cloud-baseline-reconciliation.md` §3 and
-`../conformance/phase-handoff.md` §4.
+The unmodified pinned Cloud baseline still FAILs
+`feedblob.exchange.source-byte-fidelity` (TrimStrings). December 3 Cloud fix
+`f8a67b332d31fb7fdacdd80e14223849f1c44293`, now pushed to main, passes all
+four conformance packages locally without changing fixture assertions.
+Automatic deployment completion is not verified here. See
+[`cloud-baseline-reconciliation.md` §9](../conformance/cloud-baseline-reconciliation.md#9-december-3-local-correction-and-acceptance-reconciliation)
+for candidate identity and passing evidence; §3 preserves the baseline failure.
