@@ -1,13 +1,16 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/procrastivity/wip-sync/shared"
+	"go.laravel.com/db"
 )
 
 func TestInitializePersistsIdentitySettingsAndRejectsOverwrite(t *testing.T) {
@@ -158,5 +161,73 @@ func TestOperatorShutdownPreservesReplacementPath(t *testing.T) {
 	got, err := os.ReadFile(path)
 	if err != nil || string(got) != replacement {
 		t.Fatalf("shutdown changed replacement path: %q, %v", got, err)
+	}
+}
+
+func TestOfflineUpgradePreservesPopulatedStateAndRefusesActiveOwner(t *testing.T) {
+	state := filepath.Join(t.TempDir(), "state")
+	if err := initialize(context.Background(), state, defaultSettings()); err != nil {
+		t.Fatal(err)
+	}
+	a, err := shared.OpenSQLiteExisting(filepath.Join(state, databaseFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := a.Context(context.Background())
+	id, _, err := loadRuntime(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &shared.Foundation{Assembly: a}
+	user, err := f.ProvisionAccount(ctx, "Retained", "retained@example.test", "disposable test password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Model the actual pre-exchange schema. Real old executables are exercised
+	// separately by qualify-upgrade.py; this regression needs no sibling repo.
+	if _, err := db.From(ctx).Unprepared(ctx, `drop table repo_changes; drop table publisher_registrations;
+delete from migrations where migration = '0004_01_01_000000_create_exchange';`); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var out, diagnostic bytes.Buffer
+	lock, err := acquireOwnership(filepath.Join(state, lockFile), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := Run([]string{"upgrade", "--state-dir", state}, &out, &diagnostic)
+	_ = lock.Close()
+	if code == 0 || !strings.Contains(diagnostic.String(), "another wip-server process") {
+		t.Fatalf("active owner upgrade: code=%d diagnostic=%s", code, &diagnostic)
+	}
+	for _, want := range []int{1, 0} {
+		out.Reset()
+		diagnostic.Reset()
+		if code := Run([]string{"upgrade", "--state-dir", state}, &out, &diagnostic); code != 0 {
+			t.Fatalf("upgrade failed: %s", &diagnostic)
+		}
+		var result struct {
+			Applied int    `json:"migrations_applied"`
+			ID      string `json:"runtime_id"`
+		}
+		if err := json.Unmarshal(out.Bytes(), &result); err != nil || result.Applied != want || result.ID != id {
+			t.Fatalf("upgrade result %s, error=%v", &out, err)
+		}
+	}
+	a, err = shared.OpenSQLiteExisting(filepath.Join(state, databaseFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	ctx = a.Context(context.Background())
+	f = &shared.Foundation{Assembly: a}
+	retained, err := f.LoadAccountByEmail(ctx, "retained@example.test")
+	if err != nil || retained.ID != user.ID {
+		t.Fatalf("retained account: %+v, %v", retained, err)
+	}
+	if err := validateOpenState(ctx); err != nil {
+		t.Fatal(err)
 	}
 }

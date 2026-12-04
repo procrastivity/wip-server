@@ -147,6 +147,10 @@ func validateOpenState(ctx context.Context) error {
 	if !applied {
 		return errors.New("state schema is incomplete: required shared migrations are not recorded")
 	}
+	return validateRuntimeState(ctx)
+}
+
+func validateRuntimeState(ctx context.Context) error {
 	version, ok, err := shared.MetadataGet(ctx, schemaVersionKey)
 	if err != nil {
 		return err

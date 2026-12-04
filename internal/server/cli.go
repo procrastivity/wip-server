@@ -21,7 +21,7 @@ func (s *stringList) Set(value string) error {
 func Run(args []string, stdout, stderr io.Writer) int {
 	_ = stdout
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: wip-server init|serve|operator [--state-dir PATH] [options]")
+		fmt.Fprintln(stderr, "usage: wip-server init|serve|upgrade|operator [--state-dir PATH] [options]")
 		return 2
 	}
 	var err error
@@ -30,13 +30,15 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		err = runInit(args[1:])
 	case "serve":
 		err = runServe(args[1:])
+	case "upgrade":
+		err = runUpgrade(args[1:], stdout)
 	case "operator":
 		err = runOperator(args[1:], stdout)
 	case "help", "--help", "-h":
-		fmt.Fprintln(stderr, "usage: wip-server init|serve|operator [--state-dir PATH] [options]")
+		fmt.Fprintln(stderr, "usage: wip-server init|serve|upgrade|operator [--state-dir PATH] [options]")
 		return 0
 	default:
-		fmt.Fprintf(stderr, "unknown command %q; usage: wip-server init|serve|operator [--state-dir PATH] [options]\n", args[0])
+		fmt.Fprintf(stderr, "unknown command %q; usage: wip-server init|serve|upgrade|operator [--state-dir PATH] [options]\n", args[0])
 		return 2
 	}
 	if err != nil {
