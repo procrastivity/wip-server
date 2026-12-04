@@ -5,7 +5,7 @@ go 1.27
 toolchain go1.27.4
 
 require (
-	github.com/procrastivity/wip-sync v0.0.0
+	github.com/procrastivity/wip-sync v0.0.0-20261204185820-45b12f5bd18b
 	go.laravel.com v0.1.1
 )
 
@@ -49,5 +49,3 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.62.0 // indirect
 )
-
-replace github.com/procrastivity/wip-sync => ../wip-sync

@@ -284,6 +284,10 @@ func newHTTPApplication(stateDir string, runtimeSettings settings, assembly *sha
 				// default 2 MiB body limit would reject valid 32 MiB blobs.
 				route.Handle("/api/organizations/{org}/repos/{repo}/blobs/{digest}", foundationHandler).
 					Limits(web.Limits{Body: web.NoLimit, Uploads: web.NoLimit})
+				// A single immutable source group may exceed the framework's
+				// default body limit; batching targets are not source quotas.
+				route.Handle("/api/organizations/{org}/repos/{repo}/changes", foundationHandler).
+					Limits(web.Limits{Body: web.NoLimit, Uploads: web.NoLimit})
 				for _, pattern := range []string{
 					"/api/{path...}",
 					"/sanctum/csrf-cookie",
