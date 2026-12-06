@@ -1,0 +1,47 @@
+// Test-only build overlay. No production source is rewritten on disk.
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"time"
+
+	"github.com/procrastivity/wip-sync/shared"
+	"go.laravel.com/db"
+)
+
+func conformanceHandler(next http.Handler, assembly *shared.Assembly) http.Handler {
+	dir := os.Getenv("WIP_CONFORMANCE_PROBE_DIR")
+	if dir == "" {
+		return next
+	}
+	// Stats are read from the actual assembly pool, without taking a connection.
+	pool := db.From(assembly.Context(context.Background())).Pool()
+	go func() {
+		for {
+			data, _ := json.Marshal(pool.Stats())
+			if err := os.WriteFile(filepath.Join(dir, "stats.tmp"), data, 0600); err != nil {
+				return
+			}
+			if err := os.Rename(filepath.Join(dir, "stats.tmp"), filepath.Join(dir, "stats")); err != nil {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+	validID := regexp.MustCompile(`^[a-f0-9-]{36}$`)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.Header.Get("X-Wip-Conformance-Request")
+		if validID.MatchString(id) {
+			if err := os.WriteFile(filepath.Join(dir, id+".entered"), nil, 0600); err != nil {
+				panic(err)
+			}
+			r = r.WithContext(context.WithValue(r.Context(), shared.ConformanceProbeKey{}, id))
+		}
+		next.ServeHTTP(w, r)
+	})
+}

@@ -63,7 +63,7 @@ var targetRequested bool
 // disposable target, runs the package's tests as cases, writes
 // run.json + summary.json + divergences.json, runs the §5.4 secret scan,
 // and exits non-zero unless the verdict is PASS.
-func Main(m *testing.M) int {
+func Main(m *testing.M) (code int) {
 	flag.Parse()
 
 	targetRef := *flagTarget
@@ -120,7 +120,12 @@ func Main(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "cases.Main: run %s verdict %s (evidence: %s)\n", runID, verdict, runDir)
 		return 1
 	}
-	defer func() { _ = adapter.Stop(context.Background(), target) }()
+	defer func() {
+		if err := adapter.Stop(context.Background(), target); err != nil {
+			fmt.Fprintf(os.Stderr, "cases.Main: adapter cleanup failed: %v\n", err)
+			code = 1
+		}
+	}()
 
 	data, err := NewDataLoader(filepath.Join(root, "data"))
 	if err != nil {
@@ -139,7 +144,7 @@ func Main(m *testing.M) int {
 		fixtureGlob: *flagFixture,
 	}
 
-	code := m.Run()
+	code = m.Run()
 
 	verdict := recorder.Finish(runID, target, suiteInfo(root), runEnvironment(cfg), startedAt, nil)
 	fmt.Fprintf(os.Stderr, "cases.Main: run %s verdict %s (evidence: %s)\n", runID, verdict, runDir)
@@ -430,7 +435,7 @@ func Run(t *testing.T, spec Spec) {
 
 // prepareAccounts fills in runner-derived unique emails and passwords
 // (§1.3, §4.3): emails defeat the baseline login throttle; passwords are
-// conf-<run-id>-<case-id>-<rand>, held in runner memory + secrets registry
+// conf-<random UUID>, held in runner memory + secrets registry
 // only — never serialized to evidence.
 func prepareAccounts(sc *runner.ScenarioSpec, caseID, runID string, secrets *runner.Secrets) {
 	for i := range sc.Accounts {
@@ -443,8 +448,8 @@ func prepareAccounts(sc *runner.ScenarioSpec, caseID, runID string, secrets *run
 				sanitizeName(strings.ToLower(caseID)), acct.Role, uuid.NewString()[:6])
 		}
 		if acct.Password == "" {
-			acct.Password = fmt.Sprintf("conf-%s-%s-%s",
-				runID, sanitizeName(strings.ToLower(caseID)), uuid.NewString())
+			// Stay below bcrypt's 72-byte limit for long case identifiers.
+			acct.Password = "conf-" + uuid.NewString()
 		}
 		secrets.Add(acct.Password, "<redacted:password>")
 	}

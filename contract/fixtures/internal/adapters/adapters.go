@@ -5,4 +5,5 @@ package adapters
 
 import (
 	_ "github.com/procrastivity/wip-server/contract/fixtures/internal/adapters/cloud"
+	_ "github.com/procrastivity/wip-server/contract/fixtures/internal/adapters/server"
 )

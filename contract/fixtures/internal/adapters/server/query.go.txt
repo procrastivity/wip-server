@@ -1,0 +1,57 @@
+// Test-only shared-package build overlay: hold successful SQL, not a substitute
+// implementation of any backend operation.
+package shared
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"go.laravel.com/db"
+)
+
+type ConformanceProbeKey struct{}
+
+func conformanceQuery(ctx context.Context, q db.ExecutedQuery) {
+	id, _ := ctx.Value(ConformanceProbeKey{}).(string)
+	if id == "" || !db.From(ctx).InTransaction() {
+		return
+	}
+	dir := os.Getenv("WIP_CONFORMANCE_PROBE_DIR")
+	mode, err := os.ReadFile(filepath.Join(dir, id+".hold"))
+	if err != nil {
+		return
+	}
+	query := strings.Join(strings.Fields(strings.ToLower(q.SQL)), " ")
+	match := map[string]bool{
+		"publish":  strings.HasPrefix(query, "insert into repo_changes("),
+		"delete":   strings.HasPrefix(query, "delete from repo_changes "),
+		"register": strings.HasPrefix(query, "insert into publisher_registrations("),
+		"preview":  strings.HasPrefix(query, "select (select count(*) from repo_changes "),
+	}
+	if !match[string(mode)] {
+		return
+	}
+	data, _ := json.Marshal(db.From(ctx).Pool().Stats())
+	file := filepath.Join(dir, id+".held")
+	if err := os.WriteFile(file+".tmp", data, 0600); err != nil {
+		panic(err)
+	}
+	if err := os.Rename(file+".tmp", file); err != nil {
+		panic(err)
+	}
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); {
+		if _, err := os.Stat(filepath.Join(dir, id+".release")); err == nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			panic("conformance hold canceled")
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+	panic("conformance hold timed out")
+}

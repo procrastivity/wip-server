@@ -9,6 +9,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -42,6 +43,7 @@ type Session struct {
 	// an origin (POST /origins). UploadChanges requires it.
 	pairings map[string]string
 
+	lastMu   sync.Mutex
 	last     *runner.Result
 	lastStep int
 }
@@ -213,7 +215,7 @@ func (s *Session) OrgPath(orgRef string) (string, error) {
 // do builds and records one exchange. web selects the cookie-jar client
 // (with XSRF echo, §0.1 of the client spec); otherwise the jarless api
 // client is used. bearer, when non-empty, sets Authorization: Bearer.
-func (s *Session) do(client *runner.Client, method, path, bearer string, body []byte, contentType string, web bool) *runner.Result {
+func (s *Session) do(client *runner.Client, method, path, bearer string, body []byte, contentType string, web bool, headers ...http.Header) *runner.Result {
 	s.t.Helper()
 	u := s.Target.Origin + path
 	req, err := http.NewRequest(method, u, nil)
@@ -236,9 +238,16 @@ func (s *Session) do(client *runner.Client, method, path, bearer string, body []
 			req.Header.Set("X-XSRF-TOKEN", xsrf)
 		}
 	}
+	for _, extra := range headers {
+		for key, values := range extra {
+			req.Header[key] = append([]string(nil), values...)
+		}
+	}
 	res := client.Do(req, body)
+	s.lastMu.Lock()
 	s.last = res
 	s.lastStep = res.Step
+	s.lastMu.Unlock()
 	return res
 }
 
@@ -261,7 +270,7 @@ func (s *Session) xsrfToken() string {
 }
 
 // JSON marshals v (nil → no body) and issues the request on the api client.
-func (s *Session) JSON(method, path, bearer string, v any) *runner.Result {
+func (s *Session) JSON(method, path, bearer string, v any, headers ...http.Header) *runner.Result {
 	s.t.Helper()
 	var body []byte
 	if v != nil {
@@ -271,7 +280,7 @@ func (s *Session) JSON(method, path, bearer string, v any) *runner.Result {
 		}
 		body = raw
 	}
-	return s.do(s.api, method, path, bearer, body, "application/json", false)
+	return s.do(s.api, method, path, bearer, body, "application/json", false, headers...)
 }
 
 // Raw issues a request with verbatim bytes on the api client — blob PUTs
@@ -288,10 +297,18 @@ func (s *Session) API(method, path, bearer string, body any) *runner.Result {
 }
 
 // Last returns the most recent exchange result.
-func (s *Session) Last() *runner.Result { return s.last }
+func (s *Session) Last() *runner.Result {
+	s.lastMu.Lock()
+	defer s.lastMu.Unlock()
+	return s.last
+}
 
 // LastStep returns the evidence seq of the most recent exchange.
-func (s *Session) LastStep() int { return s.lastStep }
+func (s *Session) LastStep() int {
+	s.lastMu.Lock()
+	defer s.lastMu.Unlock()
+	return s.lastStep
+}
 
 // DecodeJSON parses res.Body into v; fails the test on transport error or
 // invalid JSON (a harness-level problem, not a contract verdict).

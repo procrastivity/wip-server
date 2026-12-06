@@ -16,6 +16,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"os/user"
@@ -64,6 +65,7 @@ type cloudConfig struct {
 	PGHost         string `json:"pg_host"`
 	PGPort         string `json:"pg_port"`
 	EnvWrapper     string `json:"env_wrapper"`
+	OverlapProbe   bool   `json:"overlap_probe"`
 }
 
 // state holds the adapter-private handles a Target.Private points at (§2.1).
@@ -76,6 +78,8 @@ type state struct {
 	serverLog *os.File
 	tempDir   string
 	cacheDir  string
+	probe     string
+	gateway   *httptest.Server
 }
 
 // decodeConfig strictly decodes adapter_config into cloudConfig so typos
@@ -250,10 +254,10 @@ func (a *Adapter) Start(ctx context.Context, cfg runner.TargetConfig) (target *r
 
 	// 2. Disposable database.
 	dbName := "wip_conformance_" + cfg.RunID
-	s.dbName = dbName
-	if out, err := s.run(ctx, "", "createdb", "-h", cc.PGHost, "-p", cc.PGPort, dbName); err != nil {
+	if out, err := s.run(ctx, "", "createdb", "-h", cc.PGHost, "-p", cc.PGPort, "--encoding=UTF8", "--template=template0", dbName); err != nil {
 		return t, fmt.Errorf("createdb %s: %v: %s", dbName, err, out)
 	}
+	s.dbName = dbName // cleanup owns only a database successfully created here
 
 	// 3. Environment block (§3.1 verbatim + DB_URL= clear).
 	tempDir, err := os.MkdirTemp("", "wip-conformance-cloud-")
@@ -266,6 +270,12 @@ func (a *Adapter) Start(ctx context.Context, cfg runner.TargetConfig) (target *r
 		return t, err
 	}
 	s.cacheDir = cacheDir
+	storageDir := filepath.Join(tempDir, "storage")
+	for _, dir := range []string{"app/private", "framework/views", "framework/cache", "logs"} {
+		if err := os.MkdirAll(filepath.Join(storageDir, dir), 0o700); err != nil {
+			return t, err
+		}
+	}
 
 	pgUser := os.Getenv("USER")
 	if pgUser == "" {
@@ -276,6 +286,8 @@ func (a *Adapter) Start(ctx context.Context, cfg runner.TargetConfig) (target *r
 	s.env = append(os.Environ(),
 		"APP_ENV=testing",
 		"APP_DEBUG=false",
+		"LARAVEL_STORAGE_PATH="+storageDir,
+		"SYNC_BLOB_DISK=local",
 		"APP_KEY="+fixedTestAppKey,
 		"APP_CONFIG_CACHE="+filepath.Join(cacheDir, "config.php"),
 		"APP_ROUTES_CACHE="+filepath.Join(cacheDir, "routes.php"),
@@ -349,7 +361,17 @@ func (a *Adapter) Start(ctx context.Context, cfg runner.TargetConfig) (target *r
 	}
 
 	serverEnv := append(append([]string{}, s.env...), "PHP_CLI_SERVER_WORKERS=4")
-	cmd := s.command(ctx, "php", "-S", addr, "-t", "public", "public/index.php")
+	router := "public/index.php"
+	if cc.OverlapProbe {
+		router, err = s.overlapRouter()
+		if err != nil {
+			return t, err
+		}
+		serverEnv = append(serverEnv, "WIP_CONFORMANCE_PROBE_DIR="+s.probe)
+		t.Revision.Extras["overlap_instrumentation"] = "test-only PHP router: real HTTP kernel/controllers + synchronous QueryExecuted listener + pg_stat_activity blocking chains"
+		t.Revision.Extras["overlap_probe_sha256"] = overlapHash()
+	}
+	cmd := s.command(ctx, "php", "-S", addr, "-t", "public", router)
 	cmd.Dir = cloudPath
 	cmd.Env = serverEnv
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -384,6 +406,11 @@ func (a *Adapter) Start(ctx context.Context, cfg runner.TargetConfig) (target *r
 	}
 	if !ready {
 		return t, errors.New("Laravel HTTP server failed readiness (GET /up != 200 within 10s)")
+	}
+	if cc.OverlapProbe {
+		s.gateway = s.overlapGateway(t.Origin, router)
+		t.Origin = s.gateway.URL
+		t.Revision.Extras["overlap_worker_routing"] = "each tagged request uses its own PHP HTTP worker; ordinary requests retain normal server"
 	}
 
 	t.Private = s
@@ -547,6 +574,10 @@ func (a *Adapter) Stop(ctx context.Context, t *runner.Target) error {
 // Stops.
 func (s *state) cleanup() error {
 	var firstErr error
+	if s.gateway != nil {
+		s.gateway.Close()
+		s.gateway = nil
+	}
 
 	// Kill the whole process group (Setpgid at spawn).
 	if s.server != nil && s.server.Process != nil {
