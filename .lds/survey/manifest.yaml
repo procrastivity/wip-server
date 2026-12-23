@@ -1,115 +1,180 @@
 version: 1
-head: c1bde1f
-dirty: false
+head: ccec1aa
+dirty: true
 files:
-  OPERATIONS.md:
-    sha256: 7d1fa6539bd343197dd8a2e85f863cc71979de4ca8bfe68a6f804b4867c67a91
-    lines: 216
-    kind: cited
-    cited_by: ['README.md:5']
-    disposition: shape
-    note: 'operator guide: user-track guides; init/serve/upgrade, state and socket rules go to engineering specs/reference'
   README.md:
-    sha256: 3babc8eb74abe6aecf24ae6a0ce43038ee03f8f825d07bc271573deb659c14bc
-    lines: 78
+    sha256: bbd18b6af151c8b8f212ad00a1ac6d64cd3577c7c9fdbd201ed92fce60657a65
+    lines: 32
     kind: root-readme
     disposition: stay
     note: root README; trimmed in step 8
-  contract/conformance/cloud-baseline-reconciliation.md:
-    sha256: 63fb8266551d007fc04459844b6bacab3c2a151c351d69d2afc77bc06e825970
-    lines: 348
-    kind: doc
-    disposition: move-other
-    track: engineering
-    note: dated step-06 run record; its divergence is resolved; cited only by docs
-  contract/conformance/phase-handoff.md:
-    sha256: aa347ec34c250c385fbd68f9a30ef396b8066811df834cb006c77101a5cd9fb9
-    lines: 689
-    kind: doc
-    disposition: shape
-    note: dated step-09 handoff; open harness gaps (section 5) go to implementation, the rest to engineering/other
   contract/conformance/setup-and-evidence.md:
     sha256: 84828bf74949efbbefd30fdccb9c4f6c2c909f89fd7b2cffa2d610450ed942c4
     lines: 755
-    kind: doc
+    kind: cited
+    cited_by: ['engineering/architecture/overview.md:79', 'engineering/other/cloud-baseline-reconciliation.md:10', 'engineering/other/contract-phase-handoff.md:39']
     disposition: stay
     note: design of record for the conformance harness; harness code and provision.php cite its sections by number
   contract/fixtures/README.md:
-    sha256: d88bc7100219aa0816b9b79b778c676997afbf3d780914915ea12e38b98ed3ea
+    sha256: 3cdee1bde124d4651108129788cff135bff2fe2a6570f3e9fbe4653bdf6889eb
     lines: 209
     kind: fixture
-    cited_by: ['README.md:78']
+    cited_by: ['README.md:31', 'engineering/reference/qualification.md:41', 'engineering/reference/qualification.md:67']
   contract/inventory/README.md:
     sha256: 1c358637a40ddd0cddd3301416c7dec6548ccee57639c6cc04c25ac820629308
     lines: 95
     kind: cited
-    cited_by: ['contract/conformance/setup-and-evidence.md:16', 'contract/profile/public-profile.md:14']
+    cited_by: ['contract/conformance/setup-and-evidence.md:16', 'contract/profile/public-profile.md:14', 'engineering/other/contract-phase-handoff.md:36']
     disposition: stay
     note: journey map that the profile cites as README row n
   contract/inventory/wip-client-journeys.md:
     sha256: 34655d06df8d56871cb2266bf35abcdb1c1d7e60ffd7550fb9d8e4738f9ebc25
     lines: 715
     kind: cited
-    cited_by: ['contract/conformance/setup-and-evidence.md:12', 'contract/inventory/README.md:5', 'contract/inventory/README.md:23', 'contract/profile/public-profile.md:10']
+    cited_by: ['contract/conformance/setup-and-evidence.md:12', 'contract/inventory/README.md:5', 'contract/inventory/README.md:23', 'contract/profile/public-profile.md:10', 'engineering/other/cloud-baseline-reconciliation.md:27', 'engineering/other/contract-phase-handoff.md:37']
     disposition: stay
     note: pinned client inventory; the profile and tests cite it as client section n
   contract/inventory/wip-cloud-contracts.md:
     sha256: 72456ab2d7c57be5ec3aa402361b8ea6e8a92eca26465b1c8b8bd664e3ee6dca
     lines: 729
     kind: cited
-    cited_by: ['contract/conformance/setup-and-evidence.md:14', 'contract/inventory/README.md:7', 'contract/inventory/README.md:23', 'contract/profile/public-profile.md:12']
+    cited_by: ['contract/conformance/setup-and-evidence.md:14', 'contract/inventory/README.md:7', 'contract/inventory/README.md:23', 'contract/profile/public-profile.md:12', 'engineering/other/contract-phase-handoff.md:38']
     disposition: stay
     note: pinned Cloud inventory; the profile cites it as server section n
   contract/profile/public-profile.md:
     sha256: 80549dc095c128da87ae2596234be8e5f57ab6eb1175a3d06eabd2bffb175994
     lines: 681
     kind: cited
-    cited_by: ['contract/conformance/setup-and-evidence.md:10']
+    cited_by: ['README.md:31', 'contract/conformance/setup-and-evidence.md:10', 'engineering/architecture/overview.md:32', 'engineering/other/contract-phase-handoff.md:35', 'engineering/other/contract-phase-handoff.md:458', 'engineering/other/contract-phase-handoff.md:544', 'engineering/product/vision.md:37', 'engineering/product/vision.md:80', 'engineering/product/vision.md:113', 'engineering/specs/operator-administration.md:21', 'engineering/specs/synchronization.md:14', 'engineering/specs/synchronization.md:19']
     disposition: stay
     note: normative contract; the harness writes its path and sections into evidence profile_ref
   deploy/xcind/README.md:
     sha256: a035db39757b62e59151bf660e3ae3b23e890ec7e4ef09a6119db0d421d1352a
     lines: 56
     kind: cited
-    cited_by: ['README.md:70']
+    cited_by: ['README.md:32', 'docs/guides/administer-server.md:51', 'engineering/architecture/overview.md:80', 'engineering/specs/http-exposure.md:18', 'engineering/specs/http-exposure.md:59']
     disposition: stay
     note: local README beside the compose profile it documents; README and OPERATIONS cite it
   docs/README.md:
-    sha256: 37180b48e226162797611248df48485cc5b90a6dcb819282ac459d679d4685ec
-    lines: 40
+    sha256: ee27c0af78dcce4056dec18f34b5c0537e0ad5bf04100ba0319c6ea2e24df0b2
+    lines: 46
+    kind: lds-page
+  docs/getting-started/README.md:
+    sha256: 2505e54e28579f4e34299c939ee78ddedef920a74abe01c12e87bcefdd8c85bb
+    lines: 3
+    kind: lds-page
+  docs/getting-started/install-and-run.md:
+    sha256: d0394f027b45afd6a083309a98d50844e657d31d4f7ce3e0d09923b6e56a7598
+    lines: 56
+    kind: lds-page
+    cited_by: ['README.md:25']
+  docs/guides/README.md:
+    sha256: a20a609b999af0ca718bad714fb2ab141f0949a8fef697502894ac6f4bb2df54
+    lines: 7
+    kind: lds-page
+  docs/guides/administer-server.md:
+    sha256: 19f376d0631d71f25876d882f78bab4686238a5c88e1fa05c5387290cc6bc8c4
+    lines: 62
+    kind: lds-page
+  docs/guides/back-up-state.md:
+    sha256: 306f65df6047192faa9f5bb5928c4f9f6321743fa84d6610d77e2346eea715eb
+    lines: 29
+    kind: lds-page
+  docs/guides/restore-from-backup.md:
+    sha256: 942006b98d304121f8343db39c035a07cc2fd1848c2048ebc1870376269adcec
+    lines: 38
+    kind: lds-page
+  docs/guides/tear-down.md:
+    sha256: 2dae8e3f818a2e33e9d1666ffc5ad0ca7a6ca17ed4116140e3eb43c9f3c081cc
+    lines: 7
+    kind: lds-page
+  docs/guides/upgrade.md:
+    sha256: 73717e96d97dbbda12f35b6b2c8374c18b1fbec9342ade51bc668b041ff2af99
+    lines: 27
     kind: lds-page
   engineering/README.md:
-    sha256: 97acbe4d983a4a8b48061ed1ea689dec21855b7dfdad5ac5970dffe7bc2f0522
-    lines: 30
+    sha256: 052b1052e58f4e48bb5183e71f90b6c0349d235d3e9d66bb51e5d946d930cff3
+    lines: 31
     kind: lds-page
   engineering/architecture/README.md:
-    sha256: 4352130e6b292f728e8cd2e938ccb34edc15e8a0f8eed488eb438b51c00b5c97
+    sha256: 737dc9b2286409dc0162d07f337c6be0042dbc06bd627a12f5e38b92b36ce393
     lines: 10
+    kind: lds-page
+  engineering/architecture/overview.md:
+    sha256: 2a3a888d334fa9ffe563a078440f13e36caef66b520cc089fa1dc5eaec477cab
+    lines: 128
     kind: lds-page
   engineering/decisions/README.md:
     sha256: e310faec1599bcd333138d36a3632a3853c7e36ff4b24589edb4dca81dbef12b
     lines: 88
     kind: lds-page
   engineering/implementation/README.md:
-    sha256: 8b08db796bf163dc9f91517b3767f221374652bf65570ff744419a0e52406e2b
+    sha256: 2fd7421829bb25355d58a70d9e1d09e852e0958500e461b1331025623bf46f7c
+    lines: 10
+    kind: lds-page
+  engineering/implementation/conformance-harness-gaps.md:
+    sha256: 22370783d6e53f4b0e62b3a3c6dfa16102b689b1fb5d30750509e03a39a602c9
+    lines: 127
+    kind: lds-page
+  engineering/implementation/tech-stack.md:
+    sha256: 51d73dbeab42b978bb4c4eb6f70a41394aa723bcd2cffc09d9867927582f3bf6
+    lines: 84
+    kind: lds-page
+  engineering/other/README.md:
+    sha256: abd7f72007c2f4a70b75e18a588f7949184453509a3e409dae8b4a07d9c0c148
+    lines: 9
+    kind: lds-page
+  engineering/other/cloud-baseline-reconciliation.md:
+    sha256: 97cdf3a5df8704fb0afae05a912b5aa9793e0815f38760932bb220524fc384ce
+    lines: 348
+    kind: lds-page
+  engineering/other/contract-phase-handoff.md:
+    sha256: 73b0119034b75d508c1265681cba354747beb07452f25aceee3e3ed0750f18df
+    lines: 555
+    kind: lds-page
+  engineering/other/start.md:
+    sha256: 6b5b1d0e46068b3522e42655c606596c0a66f1962fa52ef49183e4553ae34c5a
     lines: 9
     kind: lds-page
   engineering/product/README.md:
-    sha256: c0c7f5e93af312e6ee0769ffe6b1174e47a4efc816e50392590ce339bb5d6a2e
+    sha256: a0e9370a56feb9f92ce97b50542e47e5321383d6a559b556a0744b402cf18e9c
     lines: 9
+    kind: lds-page
+  engineering/product/vision.md:
+    sha256: d3af0629ac8027fa78f1c6912207e777538598dc42d56464a6346a74d83f004b
+    lines: 114
     kind: lds-page
   engineering/reference/README.md:
-    sha256: b1312c756034abecedcf77f73d6d34e36f86ab822e02f323edbebf6e17d6f73a
-    lines: 9
+    sha256: f3b6bd1416d71096e4624a41e9a5d16616f2fc4276972de0bd75b7aff4b5df99
+    lines: 10
     kind: lds-page
+  engineering/reference/cli.md:
+    sha256: 72f966782295bb9f836af6773556448ab7f3903ef9f3e3565268945f1629e145
+    lines: 151
+    kind: lds-page
+    cited_by: ['README.md:30']
+  engineering/reference/qualification.md:
+    sha256: 748798fae10510457a20a44f81f0c77a4a940fae1aa3ae2c100da2f40c464cba
+    lines: 85
+    kind: lds-page
+    cited_by: ['README.md:30']
   engineering/specs/README.md:
-    sha256: e40130993693a3008344fd71c8ac7d6f210de9516f34f857470eebe7fad6e36e
-    lines: 9
+    sha256: 05efff2fd540e653afc4d9bbdbb3c7877a26486e66a30cdf67369e40301bc922
+    lines: 12
     kind: lds-page
-  start.md:
-    sha256: 6b5b1d0e46068b3522e42655c606596c0a66f1962fa52ef49183e4553ae34c5a
-    lines: 9
-    kind: doc
-    disposition: move-other
-    track: engineering
-    note: agent kickoff prompt for the finished wip-server-contract matter
+  engineering/specs/http-exposure.md:
+    sha256: 8cb8fdf140fba82fd160336b091b533de4ac70a7592d96e5131f8588c91453d0
+    lines: 59
+    kind: lds-page
+  engineering/specs/operator-administration.md:
+    sha256: 9efd32f14dba0a211cda93287689c714433ea7f870204e2ad9c700388589e949
+    lines: 86
+    kind: lds-page
+  engineering/specs/server-state-lifecycle.md:
+    sha256: 1e40a8a82cd297bba31fbe445e8d68e2ba33d561ddb63d6f94182531884d063f
+    lines: 111
+    kind: lds-page
+  engineering/specs/synchronization.md:
+    sha256: 21d84c0a01a7695592c589182650a0fd0d910724fa05086f92824ce6478345ca
+    lines: 71
+    kind: lds-page
