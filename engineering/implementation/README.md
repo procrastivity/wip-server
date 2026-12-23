@@ -6,4 +6,4 @@ phases. Engineers read them while they build. These pages have a short
 life: when the code exists, move what stays true into the code or into
 another layer, then remove the page.
 
-No pages yet.
+- [5. Known harness nits to fix before/with wip-server reuse](conformance-harness-gaps.md)

@@ -11,13 +11,19 @@ the page here is wrong.
 These pages are the tutorials. Each one takes you through a first use,
 step by step.
 
-No pages yet.
+- [All pages](getting-started/)
+- [Install and run Wip Server](getting-started/install-and-run.md)
 
 ## Guides
 
 These pages are the how-to guides. Each one shows how to do one task.
 
-No pages yet.
+- [All pages](guides/)
+- [Private administration and clients](guides/administer-server.md)
+- [Back up complete stopped state](guides/back-up-state.md)
+- [Restore is a distributed recovery decision](guides/restore-from-backup.md)
+- [Teardown and evidence limits](guides/tear-down.md)
+- [Upgrade and rollback boundary](guides/upgrade.md)
 
 ## Reference
 

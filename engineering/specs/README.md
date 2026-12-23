@@ -6,4 +6,5 @@ changes, the error handling, and the edge cases. Specs change with the
 implementation, and they link to the ADRs for the reasons. Engineers read
 a spec before they build or change a feature.
 
-No pages yet.
+- [Operator administration](operator-administration.md)
+- [Server state lifecycle](server-state-lifecycle.md)

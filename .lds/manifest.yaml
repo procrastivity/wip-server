@@ -7,12 +7,41 @@ files:
     vars:
       engineering: ../engineering/
       explanation: No pages yet.
-      getting_started: No pages yet.
-      guides: No pages yet.
+      getting_started: |-
+        - [All pages](getting-started/)
+        - [Install and run Wip Server](getting-started/install-and-run.md)
+      guides: |-
+        - [All pages](guides/)
+        - [Private administration and clients](guides/administer-server.md)
+        - [Back up complete stopped state](guides/back-up-state.md)
+        - [Restore is a distributed recovery decision](guides/restore-from-backup.md)
+        - [Teardown and evidence limits](guides/tear-down.md)
+        - [Upgrade and rollback boundary](guides/upgrade.md)
       other: ""
       reference: No pages yet.
       stay: ""
-    rendered: sha256:37180b48e226162797611248df48485cc5b90a6dcb819282ac459d679d4685ec
+    rendered: sha256:3ece5a748f5d2b8ea5b25b858b21f601eeaace3f7685dc05a915508c1f394c42
+  - path: docs/getting-started/README.md
+    asset: templates/readme-user-type.md
+    source: embedded
+    template: sha256:ae12f654b78bf6c2bb7d1c1ed82a15f506d364ec7e80a54c66e9efc7d0480942
+    vars:
+      index: '- [Install and run Wip Server](install-and-run.md)'
+      title: Getting started
+    rendered: sha256:2505e54e28579f4e34299c939ee78ddedef920a74abe01c12e87bcefdd8c85bb
+  - path: docs/guides/README.md
+    asset: templates/readme-user-type.md
+    source: embedded
+    template: sha256:ae12f654b78bf6c2bb7d1c1ed82a15f506d364ec7e80a54c66e9efc7d0480942
+    vars:
+      index: |-
+        - [Private administration and clients](administer-server.md)
+        - [Back up complete stopped state](back-up-state.md)
+        - [Restore is a distributed recovery decision](restore-from-backup.md)
+        - [Teardown and evidence limits](tear-down.md)
+        - [Upgrade and rollback boundary](upgrade.md)
+      title: Guides
+    rendered: sha256:82068eb71c8f9c0da6faaaf4b62d1842998f1c4bd1f5f252b1ba63137e266922
   - path: engineering/README.md
     asset: templates/readme-engineering.md
     source: embedded
@@ -35,7 +64,8 @@ files:
         - [Specs](specs/)
         - [Reference](reference/)
         - [Implementation](implementation/)
-    rendered: sha256:97acbe4d983a4a8b48061ed1ea689dec21855b7dfdad5ac5970dffe7bc2f0522
+        - [Other files](other/)
+    rendered: sha256:052b1052e58f4e48bb5183e71f90b6c0349d235d3e9d66bb51e5d946d930cff3
   - path: engineering/architecture/README.md
     asset: templates/readme-architecture.md
     source: embedded
@@ -55,26 +85,38 @@ files:
     source: embedded
     template: sha256:7c653a9fe32a865b2bb09c15bb1456d3d126c79363db5f7d7ae0dd94fe1af1df
     vars:
-      index: No pages yet.
-    rendered: sha256:8b08db796bf163dc9f91517b3767f221374652bf65570ff744419a0e52406e2b
+      index: '- [5. Known harness nits to fix before/with wip-server reuse](conformance-harness-gaps.md)'
+    rendered: sha256:fdbfab1ebd2c520475ea7e9f136866274337d930c3279fc1d64b2842d5893a55
+  - path: engineering/other/README.md
+    asset: templates/readme-other.md
+    source: embedded
+    template: sha256:9e162d4a13487359cfc144ff2789437fb2a4eb5f0cdd736fc7f7cf77b46166dc
+    vars:
+      index: |-
+        - [Cloud baseline conformance reconciliation — step-06](cloud-baseline-reconciliation.md)
+        - [Contract phase handoff — `wip-server-contract` → `wip-server-foundation`](contract-phase-handoff.md)
+        - [start.md](start.md)
+    rendered: sha256:abd7f72007c2f4a70b75e18a588f7949184453509a3e409dae8b4a07d9c0c148
   - path: engineering/product/README.md
     asset: templates/readme-product.md
     source: embedded
     template: sha256:7c929b09e256692f06ecce2edfb3409eb5dab53c9b5b58e7672cdc03ae6b457a
     vars:
-      index: No pages yet.
-    rendered: sha256:c0c7f5e93af312e6ee0769ffe6b1174e47a4efc816e50392590ce339bb5d6a2e
+      index: '- [Wip Server vision](vision.md)'
+    rendered: sha256:a0e9370a56feb9f92ce97b50542e47e5321383d6a559b556a0744b402cf18e9c
   - path: engineering/reference/README.md
     asset: templates/readme-reference.md
     source: embedded
     template: sha256:0e51932cbaa81dcae20424748e9eeed262ef80858df5ec032ac67f258f9bc652
     vars:
-      index: No pages yet.
-    rendered: sha256:b1312c756034abecedcf77f73d6d34e36f86ab822e02f323edbebf6e17d6f73a
+      index: '- [Qualification](qualification.md)'
+    rendered: sha256:004acc4a3aa7f1f87a05122b326ced1e0fa57c64642e8e9d4d61351ea51bb138
   - path: engineering/specs/README.md
     asset: templates/readme-specs.md
     source: embedded
     template: sha256:f0cbb7a2cfaff1b493b0111843cd7c54efadeea961f87b2240016780cbde9797
     vars:
-      index: No pages yet.
-    rendered: sha256:e40130993693a3008344fd71c8ac7d6f210de9516f34f857470eebe7fad6e36e
+      index: |-
+        - [Operator administration](operator-administration.md)
+        - [Server state lifecycle](server-state-lifecycle.md)
+    rendered: sha256:255b7d9844097e8fff45220f6668f5c52c203797980e48991782508abe1ab9b0
