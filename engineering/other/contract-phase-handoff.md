@@ -10,10 +10,6 @@
 - **Audience:** the `wip-server-foundation` matter. Everything below is
   LOCAL repository state — nothing here has been published externally.
 
-This document is the single entry point for foundation: what exists, how to
-run it, how to retarget it at wip-server, the one blocking divergence, the
-known harness nits, and the exact evidence index.
-
 **December 3 status update:** the source-byte-fidelity blocker is resolved
 by Cloud fix `f8a67b332d31fb7fdacdd80e14223849f1c44293`, pushed to main after
 local verification with all four conformance packages passing and no waiver.
@@ -23,7 +19,7 @@ automatic deployment completion is not verified here. See
 for exact candidate hashes, run IDs, review and rollout limits. The original
 baseline results and December 2 workspace descriptions below remain
 historical evidence; they do not describe the patched candidate or today's
-repository delivery state. The separate harness follow-ups in §5 remain.
+repository delivery state. The separate harness follow-ups in the [conformance harness gaps](../implementation/conformance-harness-gaps.md) remain.
 
 ---
 
@@ -41,8 +37,8 @@ currently **uncommitted** (`git status` → `?? contract/`); wip-server HEAD is
 | `contract/inventory/wip-client-journeys.md` | What the unchanged Wip client puts on the wire (wip @ `169fbbf3aeb4e16830591050b8007fc1403b6bc3`), every claim `file:line`-cited. |
 | `contract/inventory/wip-cloud-contracts.md` | What wip Cloud serves (wip-cloud @ `478c6c6b180361a211568356f21ffda03e848dc7`), `file:line`-cited. §11 maps existing Laravel tests as prior art only. |
 | `contract/conformance/setup-and-evidence.md` | The harness **design of record**: adapter contract (§2), disposable lifecycle (§3), fixture format (§4), evidence format (§5), divergence model (§6), step handoffs (§7). |
-| `contract/conformance/cloud-baseline-reconciliation.md` | Step-06 reconciliation: tested revisions, per-suite results, the blocking TrimStrings finding (§3 there = §4 here), positive/negative controls, isolation statement. |
-| `contract/conformance/phase-handoff.md` | This document. |
+| `engineering/other/cloud-baseline-reconciliation.md` | Step-06 reconciliation: tested revisions, per-suite results, the blocking TrimStrings finding (§3 there = §4 here), positive/negative controls, isolation statement. |
+| `engineering/other/contract-phase-handoff.md` | This document. |
 | `contract/fixtures/` | The runnable conformance suite — nested Go module `github.com/procrastivity/wip-server/contract/fixtures` (`go 1.23`; host Go 1.26.4). See §2/§6. |
 | `contract/evidence/runs/` | Per-run evidence dirs (`<UTC-ts>-<target>-<runid8>/`), one per case-package TestMain invocation. See §7. |
 
@@ -150,9 +146,9 @@ go test -count=1 ./internal/cases/... -args --fixture 'feedblob.exchange.*'
 go run ./cmd/conformance --target cloud-baseline --fixture 'smoke.*'
 ```
 
-Caveat (harness nit §5.3): `-run`/`--fixture` isolation means the
+Caveat (harness gap "Step-08 cases lack `clientRevisionAssert`"): `-run`/`--fixture` isolation means the
 step-08 clientjourneys cases record **no** `client-revision` assert at
-all — see §5.
+all — see the [conformance harness gaps](../implementation/conformance-harness-gaps.md).
 
 ### 2.5 Where evidence lands
 
@@ -363,7 +359,7 @@ Two consequences, both observed:
    instead of the required `409`/`422` — a conflicting retry can be
    laundered into an "exact" replay by padding whitespace (§5.2 violation).
 
-Full write-up: `contract/conformance/cloud-baseline-reconciliation.md` §3.
+Full write-up: `engineering/other/cloud-baseline-reconciliation.md` §3.
 
 **Why it blocks phase exit:** per the step-06 acceptance and §6.3, a
 material unresolved divergence-equivalent (`fail` verdict) **blocks the
@@ -528,14 +524,14 @@ stable and the harness is reproducible from the pinned inputs.
 reproduction (§7.1 verdicts, run dirs, `revision_match`, `secrets_leak`,
 empty divergences); the TrimStrings root cause re-read at `478c6c6`
 (`bootstrap/app.php` + vendor `Middleware.php:523`); post-run cleanup
-(no DBs/processes/tempdirs); all file:line references in §5 spot-checked
+(no DBs/processes/tempdirs); all file:line references in the harness gaps spot-checked
 against the current tree; wip/wip-cloud/wip-server revisions via
 `git rev-parse`.
 
 **Assumed / carried forward (not re-verified this step):** prior-step
 detailed findings inside `cloud-baseline-reconciliation.md` §4–§7 (its own
 evidence stands on the cited step-06 runs); the step-07/08 verifier nit
-counts where noted (§5.1 "13 wire sites"/"3 Session-side" vs the grep
+counts where noted (the `wantExact` gap: "13 wire sites"/"3 Session-side" vs the grep
 counts I document — treat the file:line lists as authoritative); wip
 desktop/`wip plumbing` matter state (`.wip/generated/` snapshots are
 stale by design — refresh before relying on them).
@@ -552,7 +548,7 @@ stale by design — refresh before relying on them).
    defect (§4): wip-server must preserve `source` bytes exactly and
    conflict-compare on raw bytes; expect this case to PASS only on a
    correct implementation.
-4. Fix/track the harness nits in §5 alongside the adapter work —
+4. Fix/track the harness nits in the [conformance harness gaps](../implementation/conformance-harness-gaps.md) alongside the adapter work —
    especially the `wantExact` envelope reclassification before trusting a
    wip-server `FAIL`/`DIVERGENT` verdict at face value.
 5. Baseline evidence is reproducible: §7.1 command + §7 index; keep

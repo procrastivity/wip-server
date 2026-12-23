@@ -330,7 +330,7 @@ with the stored row. Existing feed history was not rewritten or audited.
 **Acceptance and delivery:** the previously blocking behavior now has passing
 local evidence without a waiver. This does not retroactively justify the
 December 2 Done transition, certify an unpatched server or resolve the
-separate harness follow-ups in `phase-handoff.md` §5. The correction is
+separate harness follow-ups in the [conformance harness gaps](../implementation/conformance-harness-gaps.md). The correction is
 now committed and pushed to main as
 [`f8a67b3`](https://github.com/procrastivity/wip-cloud/commit/f8a67b332d31fb7fdacdd80e14223849f1c44293).
 Beau authorized the push with its automatic deployment consequence;

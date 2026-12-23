@@ -16,6 +16,8 @@ normal Git access and invocation-scoped
 recorded revision, dependency identity and SHA-256 before installation; no release
 asset or universal platform qualification is implied by these instructions.
 
+For every command and flag, see the [CLI reference](../../engineering/reference/cli.md).
+
 Install versioned executables separately from state. Do not replace an executable
 in place while it is running. Choose short absolute paths owned by the service
 user. The Unix operator socket is always `<state-dir>/operator.sock`; there is no
@@ -37,7 +39,18 @@ PORT=18991
 "$BIN" serve --state-dir "$STATE"
 ```
 
+`init` refuses a state directory that is not empty, and `serve` refuses state
+that `init` did not create. `--listen-host` and `--listen-port` set the real
+listener; `--external-url` does not. Check `/health` and the actual listener
+addresses; health does not prove synchronized histories. To stop the server, send
+SIGTERM and wait for the process to exit. The
+[server state lifecycle](../../engineering/specs/server-state-lifecycle.md) gives
+the full rules.
+
 For supervision, use an absolute `ExecStart` ending in `serve --state-dir ...`,
 the same service user and `UMask=0077`. A user-systemd unit or another supervisor
 is optional; installation, daemon reload, start and boot/login enablement are
 separate operator choices. Avoid automatic restarts during backup or recovery.
+
+Next, [administer the server](../guides/administer-server.md) to create the first
+account.

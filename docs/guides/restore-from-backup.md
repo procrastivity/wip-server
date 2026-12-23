@@ -1,4 +1,6 @@
-# Restore is a distributed recovery decision
+# Restore from a backup
+
+Restoring is a distributed recovery decision, not a file copy.
 
 **Do not reopen an older snapshot behind the same endpoint with newer clients.**
 Restoration preserves snapshot-time state only. Newer acknowledged publications

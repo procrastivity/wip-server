@@ -1,12 +1,23 @@
-# 5. Known harness nits to fix before/with wip-server reuse
+# Conformance harness gaps
 
-Consolidated verifier findings (steps 07/08 verification passes + this
-step's re-check). None affect the step-09 verdicts; all are harness-quality
-items foundation should fix **with** the wip-server adapter work — they do
-not change what the contract requires, only how strictly the harness
-asserts it. Line numbers verified against the current tree.
+**Date**: 2026-12-23
 
-## 5.1 `wantExact` → correct-envelope reclassification
+**Status**: open
+
+---
+
+These are harness-quality gaps in the `contract/fixtures` conformance suite. They
+came from the verifier findings of the `wip-server-contract` matter (steps 07 and
+08, re-checked at step 09). None affected the step-09 verdicts. They do not change
+what the contract requires, only how strictly the harness asserts it. Fix them
+with the Server adapter work, and fix the `wantExact` reclassification before
+trusting a Server `FAIL` or `DIVERGENT` verdict at face value.
+
+File paths are relative to `contract/fixtures`. Line numbers were verified
+against the tree on 2026-12-02. On 2026-12-23 each gap below still matched the
+code.
+
+## `wantExact` → correct-envelope reclassification
 
 `Harness.wantExact` (`internal/clientjourneys/harness.go:204-206`) calls
 `wantStatus` with `cases.ExactStatus(code)` as the **contract** envelope —
@@ -44,7 +55,7 @@ profile-legal `StatusMatcher` (`StatusClass("2xx")`, `StatusIn(403,404)`,
 envelope widens, and a conforming-but-different server yields `divergence`
 evidence instead of a false `fail`.
 
-## 5.2 Watch canceled-cycle exclusion is cycle-level, not reason-level
+## Watch canceled-cycle exclusion is cycle-level, not reason-level
 
 `syncwatch_test.go:756-758`: `if !rec.Canceled { failedRepos += rec.Failed }`
 excludes **all** repo failures in any cycle marked `canceled` — but the
@@ -53,7 +64,7 @@ SIGTERM interrupted (context error). A genuine contract-reason failure in
 the same cycle would be masked. Fix: filter by the repo outcome's `reason`
 (context/canceled), not the cycle flag.
 
-## 5.3 Step-08 cases lack `clientRevisionAssert` under `-run` isolation
+## Step-08 cases lack `clientRevisionAssert` under `-run` isolation
 
 `clientRevisionAssert` (`harness.go:323-328`) is called only in the two
 step-07 cases (`clientjourneys_test.go:233`, `:432`). The four step-08
@@ -63,7 +74,7 @@ cases in `syncwatch_test.go` (`TestClientSyncTwoClientConvergence` :233,
 revision — so a `-run`-isolated sync-case run records no client-revision
 evidence at all.
 
-## 5.4 Deferred-logout assert absent
+## Deferred-logout assert absent
 
 The unchanged client's login flow defers `POST /logout` session cleanup
 (`wip/internal/verbs/sync/auth.go:245` — `defer c.request("POST",
@@ -73,7 +84,7 @@ but never attach a status assert to it (same "recorded, never asserted"
 posture as `Session.Login`, `session.go:368-370`). If the deferred logout
 ever fails server-side it is invisible to the suite.
 
-## 5.5 Conditional status asserts can silently skip
+## Conditional status asserts can silently skip
 
 The `if len(calls) == 1 { h.wantExact(...) }` guard pattern means a
 missing **or duplicated** wire call produces no status assert at all:
@@ -86,7 +97,7 @@ that never receives the expected call, or receives it twice, escapes
 status scrutiny. Fix direction: assert the count, then assert statuses
 unconditionally over the slice.
 
-## 5.6 `h.finish` ignores `t.Failed` for `.client.json` cosmetics
+## `h.finish` ignores `t.Failed` for `.client.json` cosmetics
 
 `Harness.finish` (`harness.go:98-103`) seals the parallel case record with
 `h.cr.SetResult(h.worst, nil)` — the tracked assert verdicts only. It does
@@ -96,7 +107,7 @@ recorded no fail assert (e.g. `RepoPath` errors, `wantExit`'s harness
 `Fatalf`) leaves `.client.json` saying `pass` while the Go subtest failed —
 the merged summary can then disagree with `go test`'s own result.
 
-## 5.7 `assertInboxIdentical` doesn't compare the `applied` column
+## `assertInboxIdentical` doesn't compare the `applied` column
 
 `syncwatch_test.go:176-193` compares `Sequence` + `Envelope` between two
 clients' `exchange_inbox` rows but not `Applied` — even though
@@ -104,7 +115,7 @@ clients' `exchange_inbox` rows but not `Applied` — even though
 `assertInboxMatchesFeed` does check `Applied == 1` (:159). A divergence in
 application state between converged clients would pass unnoticed.
 
-## 5.8 Denied-access case lacks a zero-partial-materialization assert
+## Denied-access case lacks a zero-partial-materialization assert
 
 `TestClientSyncDeniedAccess` (`syncwatch_test.go:557-654`) proves denied
 syncs exit non-zero and origins POSTs get 403/404 — but never inspects the

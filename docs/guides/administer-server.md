@@ -1,4 +1,11 @@
-# Private administration and clients
+# Administer Wip Server
+
+Operator commands reach the running server through its owner-private socket. The
+[operator administration spec](../../engineering/specs/operator-administration.md)
+defines the access model, and the
+[CLI reference](../../engineering/reference/cli.md) lists every command.
+
+## Create accounts
 
 Use the same binary and exact state path while Server is running:
 
@@ -16,6 +23,17 @@ needed. Never publish state, credentials, raw source payloads or authentication
 headers in diagnostic reports. The state and backups contain password hashes,
 session material and exact user content and must remain private.
 
+## Manage organizations, members, Repos and publishers
+
+Accounts receive personal organizations. Add shared organizations, members,
+Repos and publisher changes with `organization create`,
+`member provision/set/remove`, `repo create/update` and
+`publisher list/revoke/restore`. Name the exact account, organization and Repo;
+a command picks a target for you only when exactly one eligible target exists.
+Revoking a publisher cannot erase bytes that a client already downloaded.
+
+## Administer over SSH
+
 Remote administration runs the same command over verified SSH, with paths on the
 Server host. For remote clients, a verified SSH tunnel can carry loopback HTTP:
 
@@ -32,6 +50,8 @@ tunnel or correctly configured HTTPS ingress where appropriate. Without explicit
 trusted proxies, forwarded scheme/host headers are ignored. See
 `deploy/xcind/README.md` for the deferred proxy profile; public TLS/Xcind and direct
 Server TLS are not qualified by local HTTP tests.
+
+## Connect isolated test clients
 
 Test clients must have separate `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
 `XDG_CACHE_HOME`, `WIP_DB_PATH` and checkouts, with a clean selected environment.

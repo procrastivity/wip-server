@@ -1,4 +1,4 @@
-# Back up complete stopped state
+# Back up stopped state
 
 1. Stop client writers/watchers and ingress. Stop the supervisor from restarting
    Server, send SIGTERM and wait for successful exit. Check no process owns the

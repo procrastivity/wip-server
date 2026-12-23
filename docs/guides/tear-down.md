@@ -1,4 +1,4 @@
-# Teardown and evidence limits
+# Tear down an installation
 
 Stop isolated writers/tunnels and the exact Server/supervisor. Verify the listener
 and private socket have closed. Remove only explicitly selected disposable state,
