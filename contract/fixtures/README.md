@@ -5,7 +5,7 @@ contract. Go module `github.com/procrastivity/wip-server/contract/fixtures`
 (`go 1.23`). Design of record:
 `../conformance/setup-and-evidence.md`; normative contract:
 `../profile/public-profile.md`; phase handoff for the foundation matter:
-`../conformance/phase-handoff.md`.
+`../../engineering/other/contract-phase-handoff.md`.
 
 Cases observe only the public wire surface; adapters provision test state
 through host-local administration only — never the API under test.
@@ -205,5 +205,5 @@ The unmodified pinned Cloud baseline still FAILs
 `f8a67b332d31fb7fdacdd80e14223849f1c44293`, now pushed to main, passes all
 four conformance packages locally without changing fixture assertions.
 Automatic deployment completion is not verified here. See
-[`cloud-baseline-reconciliation.md` §9](../conformance/cloud-baseline-reconciliation.md#9-december-3-local-correction-and-acceptance-reconciliation)
+[`cloud-baseline-reconciliation.md` §9](../../engineering/other/cloud-baseline-reconciliation.md#9-december-3-local-correction-and-acceptance-reconciliation)
 for candidate identity and passing evidence; §3 preserves the baseline failure.

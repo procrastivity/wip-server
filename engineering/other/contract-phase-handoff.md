@@ -10,10 +10,6 @@
 - **Audience:** the `wip-server-foundation` matter. Everything below is
   LOCAL repository state — nothing here has been published externally.
 
-This document is the single entry point for foundation: what exists, how to
-run it, how to retarget it at wip-server, the one blocking divergence, the
-known harness nits, and the exact evidence index.
-
 **December 3 status update:** the source-byte-fidelity blocker is resolved
 by Cloud fix `f8a67b332d31fb7fdacdd80e14223849f1c44293`, pushed to main after
 local verification with all four conformance packages passing and no waiver.
@@ -23,7 +19,7 @@ automatic deployment completion is not verified here. See
 for exact candidate hashes, run IDs, review and rollout limits. The original
 baseline results and December 2 workspace descriptions below remain
 historical evidence; they do not describe the patched candidate or today's
-repository delivery state. The separate harness follow-ups in §5 remain.
+repository delivery state. The separate harness follow-ups in the [conformance harness gaps](../implementation/conformance-harness-gaps.md) remain.
 
 ---
 
@@ -41,8 +37,8 @@ currently **uncommitted** (`git status` → `?? contract/`); wip-server HEAD is
 | `contract/inventory/wip-client-journeys.md` | What the unchanged Wip client puts on the wire (wip @ `169fbbf3aeb4e16830591050b8007fc1403b6bc3`), every claim `file:line`-cited. |
 | `contract/inventory/wip-cloud-contracts.md` | What wip Cloud serves (wip-cloud @ `478c6c6b180361a211568356f21ffda03e848dc7`), `file:line`-cited. §11 maps existing Laravel tests as prior art only. |
 | `contract/conformance/setup-and-evidence.md` | The harness **design of record**: adapter contract (§2), disposable lifecycle (§3), fixture format (§4), evidence format (§5), divergence model (§6), step handoffs (§7). |
-| `contract/conformance/cloud-baseline-reconciliation.md` | Step-06 reconciliation: tested revisions, per-suite results, the blocking TrimStrings finding (§3 there = §4 here), positive/negative controls, isolation statement. |
-| `contract/conformance/phase-handoff.md` | This document. |
+| `engineering/other/cloud-baseline-reconciliation.md` | Step-06 reconciliation: tested revisions, per-suite results, the blocking TrimStrings finding (§3 there = §4 here), positive/negative controls, isolation statement. |
+| `engineering/other/contract-phase-handoff.md` | This document. |
 | `contract/fixtures/` | The runnable conformance suite — nested Go module `github.com/procrastivity/wip-server/contract/fixtures` (`go 1.23`; host Go 1.26.4). See §2/§6. |
 | `contract/evidence/runs/` | Per-run evidence dirs (`<UTC-ts>-<target>-<runid8>/`), one per case-package TestMain invocation. See §7. |
 
@@ -150,9 +146,9 @@ go test -count=1 ./internal/cases/... -args --fixture 'feedblob.exchange.*'
 go run ./cmd/conformance --target cloud-baseline --fixture 'smoke.*'
 ```
 
-Caveat (harness nit §5.3): `-run`/`--fixture` isolation means the
+Caveat (harness gap "Step-08 cases lack `clientRevisionAssert`"): `-run`/`--fixture` isolation means the
 step-08 clientjourneys cases record **no** `client-revision` assert at
-all — see §5.
+all — see the [conformance harness gaps](../implementation/conformance-harness-gaps.md).
 
 ### 2.5 Where evidence lands
 
@@ -363,7 +359,7 @@ Two consequences, both observed:
    instead of the required `409`/`422` — a conflicting retry can be
    laundered into an "exact" replay by padding whitespace (§5.2 violation).
 
-Full write-up: `contract/conformance/cloud-baseline-reconciliation.md` §3.
+Full write-up: `engineering/other/cloud-baseline-reconciliation.md` §3.
 
 **Why it blocks phase exit:** per the step-06 acceptance and §6.3, a
 material unresolved divergence-equivalent (`fail` verdict) **blocks the
@@ -389,121 +385,6 @@ baseline-amendment proposal.
 
 ---
 
-## 5. Known harness nits to fix before/with wip-server reuse
-
-Consolidated verifier findings (steps 07/08 verification passes + this
-step's re-check). None affect the step-09 verdicts; all are harness-quality
-items foundation should fix **with** the wip-server adapter work — they do
-not change what the contract requires, only how strictly the harness
-asserts it. Line numbers verified against the current tree.
-
-### 5.1 `wantExact` → correct-envelope reclassification
-
-`Harness.wantExact` (`internal/clientjourneys/harness.go:204-206`) calls
-`wantStatus` with `cases.ExactStatus(code)` as the **contract** envelope —
-so any non-baseline status is a hard `fail`, where the profile often only
-requires a class/set (the client itself branches on classes; journey map
-"Hard rules" column). These sites pin baseline-exact codes that the
-contract allows wider:
-
-- **`syncwatch_test.go` wire sites** — `h.wantExact` at :93 (pairedClient
-  helper `/api/me`), :295, :305, :320, :392, :395, :417, :506, :606, :612,
-  :620, :642, :650, :782 (14 sites; plus :301 `h.wantStatus` already uses
-  `StatusIn(200,201)`). Verifier step-08 counted 13 wire sites needing
-  reclassification. Priority: the revocation-denial asserts deserve a
-  **{403,404} contract envelope** (denial-as-not-found vs forbidden is a
-  server choice, profile §9/§11.6) — wire :612 (member→404) and :642
-  (origin→403), Session-side :600/:634; the rest should use any-2xx/2xx
-  where the client accepts any 2xx.
-- **Session-side exact pins in `syncwatch_test.go`** — `s.WantStatusExact`
-  at :518 and :729 (`POST /changes` uploads — contract is any-2xx "any 2xx
-  = committed"), :600 (revoked-member feed read → {403,404}), :634
-  (revoked-origin `POST /origins` → {403,404}). (Verifier reported 3;
-  grep shows 4 sites — all four pin baseline-exact where the contract
-  envelope is wider.)
-- **`clientjourneys_test.go`** — 14 `h.wantExact` sites: :126, :130, :134,
-  :138, :142 (J1 csrf/login/confirm/tokens/me — client accepts any 2xx on
-  most), :274, :278, :282, :295, :299 (pair/run J8/J9 — any-2xx per
-  journey rows 8–10), :332 (J6 `DELETE /api/token` — any-2xx/204-tolerant),
-  :478, :526, :527 (J12 repo create + creation_key replay — 201 create /
-  200 replay both contract-legal). Verifier step-07 listed the J1/J6/J8/
-  J9/J12 areas.
-
-Reclassification means calling `h.wantStatus`/`s.ExpectStatus` with the
-profile-legal `StatusMatcher` (`StatusClass("2xx")`, `StatusIn(403,404)`,
-…) instead of `ExactStatus(baseline)` — baseline pin stays, contract
-envelope widens, and a conforming-but-different server yields `divergence`
-evidence instead of a false `fail`.
-
-### 5.2 Watch canceled-cycle exclusion is cycle-level, not reason-level
-
-`syncwatch_test.go:756-758`: `if !rec.Canceled { failedRepos += rec.Failed }`
-excludes **all** repo failures in any cycle marked `canceled` — but the
-justification (comment :751-755) only covers the in-flight attempt that
-SIGTERM interrupted (context error). A genuine contract-reason failure in
-the same cycle would be masked. Fix: filter by the repo outcome's `reason`
-(context/canceled), not the cycle flag.
-
-### 5.3 Step-08 cases lack `clientRevisionAssert` under `-run` isolation
-
-`clientRevisionAssert` (`harness.go:323-328`) is called only in the two
-step-07 cases (`clientjourneys_test.go:233`, `:432`). The four step-08
-cases in `syncwatch_test.go` (`TestClientSyncTwoClientConvergence` :233,
-`TestClientSyncAsymmetricHistory` :470, `TestClientSyncDeniedAccess` :557,
-`TestClientSyncWatchLiveFeed` :679) never assert the built client's
-revision — so a `-run`-isolated sync-case run records no client-revision
-evidence at all.
-
-### 5.4 Deferred-logout assert absent
-
-The unchanged client's login flow defers `POST /logout` session cleanup
-(`wip/internal/verbs/sync/auth.go:245` — `defer c.request("POST",
-"/logout")`, errors ignored). Journeys count `/logout` in
-`authFlowPaths` (`clientjourneys_test.go:91`) for retained-identity checks
-but never attach a status assert to it (same "recorded, never asserted"
-posture as `Session.Login`, `session.go:368-370`). If the deferred logout
-ever fails server-side it is invisible to the suite.
-
-### 5.5 Conditional status asserts can silently skip
-
-The `if len(calls) == 1 { h.wantExact(...) }` guard pattern means a
-missing **or duplicated** wire call produces no status assert at all:
-`clientjourneys_test.go:125,129,133,137,141` (J1 steps), `:273,277,281,
-294,298` (pair/run), `:331` (`DELETE /api/token` — **no** companion count
-assert), `:349` (`clientToken != ""` guard on the dead-token check),
-`:446`; `syncwatch_test.go:92,294,391,424,605,619,649`. Some sites have a
-separate count assert nearby (:609, :503) but several do not — a server
-that never receives the expected call, or receives it twice, escapes
-status scrutiny. Fix direction: assert the count, then assert statuses
-unconditionally over the slice.
-
-### 5.6 `h.finish` ignores `t.Failed` for `.client.json` cosmetics
-
-`Harness.finish` (`harness.go:98-103`) seals the parallel case record with
-`h.cr.SetResult(h.worst, nil)` — the tracked assert verdicts only. It does
-**not** fold `t.Failed()` the way `cases.Run`'s deferred finalize does
-(`cr.FinalResult(t.Failed())`, `cases.go:424-426`). A `t.Fatalf` path that
-recorded no fail assert (e.g. `RepoPath` errors, `wantExit`'s harness
-`Fatalf`) leaves `.client.json` saying `pass` while the Go subtest failed —
-the merged summary can then disagree with `go test`'s own result.
-
-### 5.7 `assertInboxIdentical` doesn't compare the `applied` column
-
-`syncwatch_test.go:176-193` compares `Sequence` + `Envelope` between two
-clients' `exchange_inbox` rows but not `Applied` — even though
-`inboxRow.Applied` is selected (`storeinspect.go:61,67`) and
-`assertInboxMatchesFeed` does check `Applied == 1` (:159). A divergence in
-application state between converged clients would pass unnoticed.
-
-### 5.8 Denied-access case lacks a zero-partial-materialization assert
-
-`TestClientSyncDeniedAccess` (`syncwatch_test.go:557-654`) proves denied
-syncs exit non-zero and origins POSTs get 403/404 — but never inspects the
-denied client's store afterward. There is no assert that the revoked
-member's `exchange_inbox`/blob sidecar/`exchange_exports` gained **zero**
-rows during the denied window (the "denied access must not partially
-materialize" control). `c.inbox(t)`, `c.blobDir(t)`, `c.exportGroups(t)`
-(`storeinspect.go`) are the inspection surface.
 
 ### 5.9 Fixed mid-matter (recorded for completeness)
 
@@ -633,7 +514,7 @@ stable and the harness is reproducible from the pinned inputs.
 | wip client (journey/expectation basis) | `169fbbf3aeb4e16830591050b8007fc1403b6bc3` (`main`) | `/home/beausimensen/Code/wip`; `clientjourneys` builds `./cmd/wip` from it (`WIP_CLIENT_REPO`/`WIP_CLIENT_REVISION` overrides exist) |
 | Cloud baseline (target under test) | `478c6c6b180361a211568356f21ffda03e848dc7` | `/home/beausimensen/Code/wip-cloud-baseline`, detached HEAD == `origin/main` @ that commit, clean except gitignored `vendor/`; pinned via `expect_revision` in `targets/cloud-baseline.yaml` |
 | wip-cloud working checkout | `48e8321fa4b8c1c908f8989fecaf236b207ff255` (`preview`) | `/home/beausimensen/Code/wip-cloud` — **not** the baseline; the matter finding on preview/main divergence stands (`478c6c6` is not an ancestor of `preview`). `WIP_CLOUD_PATH` in `/tmp/wip-exchange-env.sh` defaults here, but the descriptor's `adapter_config.cloud_path` overrides it — do not confuse the two |
-| wip-server repo | HEAD `c8c7f4001436986b9dcbfeb928928b283895a644` + **uncommitted** `contract/` tree + `start.md` | `run.json suite.git_revision` reports only the HEAD; the fixtures content is not yet committed — committing `contract/` is a foundation-matter-or-later hygiene decision |
+| wip-server repo | HEAD `c8c7f4001436986b9dcbfeb928928b283895a644` + **uncommitted** `contract/` tree + `start.md` (now `engineering/other/start.md`) | `run.json suite.git_revision` reports only the HEAD; the fixtures content is not yet committed — committing `contract/` is a foundation-matter-or-later hygiene decision |
 | Harness | `fixture_set_version 0.1.0-skeleton` (bump on assertion-semantics changes, §4.5) | recorded in every `run.json` |
 | Runtime (all step-09 runs) | PHP 8.5.12 (nix), PostgreSQL 17.12 (nix, proot socket), `composer.lock` sha256 `0b4147d2…774fc`, `PHP_CLI_SERVER_WORKERS=4` (OQ-1), adapter `cloud-adapter/0.1.0` | from `run.json` |
 
@@ -643,33 +524,18 @@ stable and the harness is reproducible from the pinned inputs.
 reproduction (§7.1 verdicts, run dirs, `revision_match`, `secrets_leak`,
 empty divergences); the TrimStrings root cause re-read at `478c6c6`
 (`bootstrap/app.php` + vendor `Middleware.php:523`); post-run cleanup
-(no DBs/processes/tempdirs); all file:line references in §5 spot-checked
+(no DBs/processes/tempdirs); all file:line references in the harness gaps spot-checked
 against the current tree; wip/wip-cloud/wip-server revisions via
 `git rev-parse`.
 
 **Assumed / carried forward (not re-verified this step):** prior-step
 detailed findings inside `cloud-baseline-reconciliation.md` §4–§7 (its own
 evidence stands on the cited step-06 runs); the step-07/08 verifier nit
-counts where noted (§5.1 "13 wire sites"/"3 Session-side" vs the grep
+counts where noted (the `wantExact` gap: "13 wire sites"/"3 Session-side" vs the grep
 counts I document — treat the file:line lists as authoritative); wip
 desktop/`wip plumbing` matter state (`.wip/generated/` snapshots are
 stale by design — refresh before relying on them).
 
-### 8.3 Out of scope (per matter brief — do not let foundation assume otherwise)
-
-Accepted v1 exclusions: billing/subscriptions/payments or any commercial
-Cloud dependency; browser/public administration API; public
-signup/invitations/reset delivery or mandatory SMTP; Amp OIDC/delegation/
-Orb bootstrap, LDAP or other external identity; SSE/server watcher/daemon
-authority or replacement sync engine; S3/R2, second blob backend,
-cross-repo dedup, compression or chunking; distributed
-replication/HA/network-filesystem/multi-writer qualification; ACME/live
-cert reload; online backup automation, automatic blob GC, SLA/capacity
-promises; Cloud server-state migration or automatic retained-binding
-retargeting; alternative-client semantics, live-store forking, server
-ownership election. Linux/macOS amd64/arm64 are v1 qualification targets;
-Windows server deferred. **Publication requires separate authorization** —
-this handoff is local documentation only.
 
 ### 8.4 Handoff summary for foundation
 
@@ -682,7 +548,7 @@ this handoff is local documentation only.
    defect (§4): wip-server must preserve `source` bytes exactly and
    conflict-compare on raw bytes; expect this case to PASS only on a
    correct implementation.
-4. Fix/track the harness nits in §5 alongside the adapter work —
+4. Fix/track the harness nits in the [conformance harness gaps](../implementation/conformance-harness-gaps.md) alongside the adapter work —
    especially the `wantExact` envelope reclassification before trusting a
    wip-server `FAIL`/`DIVERGENT` verdict at face value.
 5. Baseline evidence is reproducible: §7.1 command + §7 index; keep

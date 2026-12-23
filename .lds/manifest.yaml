@@ -1,0 +1,168 @@
+version: 1
+files:
+  - path: docs/README.md
+    asset: templates/readme-user.md
+    source: embedded
+    template: sha256:0969ec04101bb80cb1b8a45de72e39c737be8b5c71baa85f5941b1a9a9ad08fc
+    vars:
+      engineering: ../engineering/
+      explanation: No pages yet.
+      getting_started: |-
+        - [All pages](getting-started/)
+        - [Install and run Wip Server](getting-started/install-and-run.md)
+      guides: |-
+        - [All pages](guides/)
+        - [Administer Wip Server](guides/administer-server.md)
+        - [Back up stopped state](guides/back-up-state.md)
+        - [Restore from a backup](guides/restore-from-backup.md)
+        - [Tear down an installation](guides/tear-down.md)
+        - [Upgrade Wip Server](guides/upgrade.md)
+      other: ""
+      reference: No pages yet.
+      stay: ""
+    rendered: sha256:ee27c0af78dcce4056dec18f34b5c0537e0ad5bf04100ba0319c6ea2e24df0b2
+  - path: docs/getting-started/README.md
+    asset: templates/readme-user-type.md
+    source: embedded
+    template: sha256:ae12f654b78bf6c2bb7d1c1ed82a15f506d364ec7e80a54c66e9efc7d0480942
+    vars:
+      index: '- [Install and run Wip Server](install-and-run.md)'
+      title: Getting started
+    rendered: sha256:2505e54e28579f4e34299c939ee78ddedef920a74abe01c12e87bcefdd8c85bb
+  - path: docs/guides/README.md
+    asset: templates/readme-user-type.md
+    source: embedded
+    template: sha256:ae12f654b78bf6c2bb7d1c1ed82a15f506d364ec7e80a54c66e9efc7d0480942
+    vars:
+      index: |-
+        - [Administer Wip Server](administer-server.md)
+        - [Back up stopped state](back-up-state.md)
+        - [Restore from a backup](restore-from-backup.md)
+        - [Tear down an installation](tear-down.md)
+        - [Upgrade Wip Server](upgrade.md)
+      title: Guides
+    rendered: sha256:a20a609b999af0ca718bad714fb2ab141f0949a8fef697502894ac6f4bb2df54
+  - path: engineering/README.md
+    asset: templates/readme-engineering.md
+    source: embedded
+    template: sha256:633311bf328104e646bc0eb3ac033dfff4668594d09f59bd1bcd33f900991dff
+    vars:
+      authority_order: |-
+        1. Decisions: the accepted ADRs and their amendments. To change one,
+           follow [Change an accepted ADR](decisions/README.md#change-an-accepted-adr).
+        2. Product
+        3. Architecture
+        4. Specs
+        5. Reference
+        6. Implementation
+        7. The user track, below all of engineering. It is a view of these
+           documents, so in a conflict the user page is wrong.
+      layers: |-
+        - [Decisions](decisions/)
+        - [Product](product/)
+        - [Architecture](architecture/)
+        - [Specs](specs/)
+        - [Reference](reference/)
+        - [Implementation](implementation/)
+        - [Other files](other/)
+    rendered: sha256:052b1052e58f4e48bb5183e71f90b6c0349d235d3e9d66bb51e5d946d930cff3
+  - path: engineering/architecture/README.md
+    asset: templates/readme-architecture.md
+    source: embedded
+    template: sha256:3dff1d44a8dbcb62da5e610379ba76e4ae868e3bd4ca20887d0ec198b5e9af9d
+    vars:
+      index: '- [Wip Server overview](overview.md)'
+    rendered: sha256:737dc9b2286409dc0162d07f337c6be0042dbc06bd627a12f5e38b92b36ce393
+  - path: engineering/architecture/overview.md
+    asset: templates/architecture-c4-lite.md
+    source: embedded
+    template: sha256:9166b438c77548196b595d58b15cb727086264a5993aea3ddd560a771304a15c
+    vars:
+      date: "2026-12-22"
+      title: Wip Server overview
+    rendered: sha256:7d6799b02b085aae161200a98e73efa04ae2d6fce352a55cdc7dbdc078314485
+  - path: engineering/decisions/README.md
+    asset: templates/readme-decisions.md
+    source: embedded
+    template: sha256:2adc11e34f0088353d333ff622dee51e70f3cb3fdb79e1646f859feffed3ae5f
+    vars:
+      index: No pages yet.
+    rendered: sha256:e310faec1599bcd333138d36a3632a3853c7e36ff4b24589edb4dca81dbef12b
+  - path: engineering/implementation/README.md
+    asset: templates/readme-implementation.md
+    source: embedded
+    template: sha256:7c653a9fe32a865b2bb09c15bb1456d3d126c79363db5f7d7ae0dd94fe1af1df
+    vars:
+      index: |-
+        - [Conformance harness gaps](conformance-harness-gaps.md)
+        - [Tech stack](tech-stack.md)
+    rendered: sha256:2fd7421829bb25355d58a70d9e1d09e852e0958500e461b1331025623bf46f7c
+  - path: engineering/implementation/tech-stack.md
+    asset: templates/implementation-tech-stack.md
+    source: embedded
+    template: sha256:3bd37e9113d6664a19b10ec95dd969e3a7f1e4f11c008483fd5b1e153ee570bd
+    vars:
+      date: "2026-12-22"
+      title: Tech stack
+    rendered: sha256:320fc1080b656afae0f1554cb9b3b22ac089084dfef5d694ade2f23cec47ca67
+  - path: engineering/other/README.md
+    asset: templates/readme-other.md
+    source: embedded
+    template: sha256:9e162d4a13487359cfc144ff2789437fb2a4eb5f0cdd736fc7f7cf77b46166dc
+    vars:
+      index: |-
+        - [Cloud baseline conformance reconciliation — step-06](cloud-baseline-reconciliation.md)
+        - [Contract phase handoff — `wip-server-contract` → `wip-server-foundation`](contract-phase-handoff.md)
+        - [start.md](start.md)
+    rendered: sha256:abd7f72007c2f4a70b75e18a588f7949184453509a3e409dae8b4a07d9c0c148
+  - path: engineering/product/README.md
+    asset: templates/readme-product.md
+    source: embedded
+    template: sha256:7c929b09e256692f06ecce2edfb3409eb5dab53c9b5b58e7672cdc03ae6b457a
+    vars:
+      index: '- [Wip Server vision](vision.md)'
+    rendered: sha256:a0e9370a56feb9f92ce97b50542e47e5321383d6a559b556a0744b402cf18e9c
+  - path: engineering/reference/README.md
+    asset: templates/readme-reference.md
+    source: embedded
+    template: sha256:0e51932cbaa81dcae20424748e9eeed262ef80858df5ec032ac67f258f9bc652
+    vars:
+      index: |-
+        - [Wip Server CLI](cli.md)
+        - [Qualification](qualification.md)
+    rendered: sha256:f3b6bd1416d71096e4624a41e9a5d16616f2fc4276972de0bd75b7aff4b5df99
+  - path: engineering/reference/cli.md
+    asset: templates/reference-cli.md
+    source: embedded
+    template: sha256:16c5bbd52ad9f7f1ed3db4fa56c90c69bf66489d08aba3fe33d45b2ad471b431
+    vars:
+      date: "2026-12-22"
+      title: Wip Server CLI
+    rendered: sha256:fad22c9f427deaa64e077c0a2406335bfd4e8660e3bd6cca2e66e0d332235a59
+  - path: engineering/specs/README.md
+    asset: templates/readme-specs.md
+    source: embedded
+    template: sha256:f0cbb7a2cfaff1b493b0111843cd7c54efadeea961f87b2240016780cbde9797
+    vars:
+      index: |-
+        - [HTTP exposure and proxies](http-exposure.md)
+        - [Operator administration](operator-administration.md)
+        - [Server state lifecycle](server-state-lifecycle.md)
+        - [Synchronization and Repo deletion](synchronization.md)
+    rendered: sha256:05efff2fd540e653afc4d9bbdbb3c7877a26486e66a30cdf67369e40301bc922
+  - path: engineering/specs/http-exposure.md
+    asset: templates/spec-feature.md
+    source: embedded
+    template: sha256:756e29a9de1e9c26245c76a2807fa475416b6461db0476c39c627e6401f817a2
+    vars:
+      date: "2026-12-22"
+      title: HTTP exposure and proxies
+    rendered: sha256:360c2b4fa29bb07a7f6901f3bf40c036ff0064443523eb3955a4a935a656e919
+  - path: engineering/specs/synchronization.md
+    asset: templates/spec-feature.md
+    source: embedded
+    template: sha256:756e29a9de1e9c26245c76a2807fa475416b6461db0476c39c627e6401f817a2
+    vars:
+      date: "2026-12-22"
+      title: Synchronization and Repo deletion
+    rendered: sha256:7e627989189b49acc3de95946c2d1b854a1fbc543b4ea6c8b03a7a0a4dbec216
