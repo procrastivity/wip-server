@@ -12,15 +12,15 @@ files:
         - [Install and run Wip Server](getting-started/install-and-run.md)
       guides: |-
         - [All pages](guides/)
-        - [Private administration and clients](guides/administer-server.md)
-        - [Back up complete stopped state](guides/back-up-state.md)
-        - [Restore is a distributed recovery decision](guides/restore-from-backup.md)
-        - [Teardown and evidence limits](guides/tear-down.md)
-        - [Upgrade and rollback boundary](guides/upgrade.md)
+        - [Administer Wip Server](guides/administer-server.md)
+        - [Back up stopped state](guides/back-up-state.md)
+        - [Restore from a backup](guides/restore-from-backup.md)
+        - [Tear down an installation](guides/tear-down.md)
+        - [Upgrade Wip Server](guides/upgrade.md)
       other: ""
       reference: No pages yet.
       stay: ""
-    rendered: sha256:3ece5a748f5d2b8ea5b25b858b21f601eeaace3f7685dc05a915508c1f394c42
+    rendered: sha256:ee27c0af78dcce4056dec18f34b5c0537e0ad5bf04100ba0319c6ea2e24df0b2
   - path: docs/getting-started/README.md
     asset: templates/readme-user-type.md
     source: embedded
@@ -35,13 +35,13 @@ files:
     template: sha256:ae12f654b78bf6c2bb7d1c1ed82a15f506d364ec7e80a54c66e9efc7d0480942
     vars:
       index: |-
-        - [Private administration and clients](administer-server.md)
-        - [Back up complete stopped state](back-up-state.md)
-        - [Restore is a distributed recovery decision](restore-from-backup.md)
-        - [Teardown and evidence limits](tear-down.md)
-        - [Upgrade and rollback boundary](upgrade.md)
+        - [Administer Wip Server](administer-server.md)
+        - [Back up stopped state](back-up-state.md)
+        - [Restore from a backup](restore-from-backup.md)
+        - [Tear down an installation](tear-down.md)
+        - [Upgrade Wip Server](upgrade.md)
       title: Guides
-    rendered: sha256:82068eb71c8f9c0da6faaaf4b62d1842998f1c4bd1f5f252b1ba63137e266922
+    rendered: sha256:a20a609b999af0ca718bad714fb2ab141f0949a8fef697502894ac6f4bb2df54
   - path: engineering/README.md
     asset: templates/readme-engineering.md
     source: embedded
@@ -71,8 +71,16 @@ files:
     source: embedded
     template: sha256:3dff1d44a8dbcb62da5e610379ba76e4ae868e3bd4ca20887d0ec198b5e9af9d
     vars:
-      index: No pages yet.
-    rendered: sha256:4352130e6b292f728e8cd2e938ccb34edc15e8a0f8eed488eb438b51c00b5c97
+      index: '- [Wip Server overview](overview.md)'
+    rendered: sha256:737dc9b2286409dc0162d07f337c6be0042dbc06bd627a12f5e38b92b36ce393
+  - path: engineering/architecture/overview.md
+    asset: templates/architecture-c4-lite.md
+    source: embedded
+    template: sha256:9166b438c77548196b595d58b15cb727086264a5993aea3ddd560a771304a15c
+    vars:
+      date: "2026-12-22"
+      title: Wip Server overview
+    rendered: sha256:7d6799b02b085aae161200a98e73efa04ae2d6fce352a55cdc7dbdc078314485
   - path: engineering/decisions/README.md
     asset: templates/readme-decisions.md
     source: embedded
@@ -85,8 +93,18 @@ files:
     source: embedded
     template: sha256:7c653a9fe32a865b2bb09c15bb1456d3d126c79363db5f7d7ae0dd94fe1af1df
     vars:
-      index: '- [5. Known harness nits to fix before/with wip-server reuse](conformance-harness-gaps.md)'
-    rendered: sha256:fdbfab1ebd2c520475ea7e9f136866274337d930c3279fc1d64b2842d5893a55
+      index: |-
+        - [Conformance harness gaps](conformance-harness-gaps.md)
+        - [Tech stack](tech-stack.md)
+    rendered: sha256:2fd7421829bb25355d58a70d9e1d09e852e0958500e461b1331025623bf46f7c
+  - path: engineering/implementation/tech-stack.md
+    asset: templates/implementation-tech-stack.md
+    source: embedded
+    template: sha256:3bd37e9113d6664a19b10ec95dd969e3a7f1e4f11c008483fd5b1e153ee570bd
+    vars:
+      date: "2026-12-22"
+      title: Tech stack
+    rendered: sha256:320fc1080b656afae0f1554cb9b3b22ac089084dfef5d694ade2f23cec47ca67
   - path: engineering/other/README.md
     asset: templates/readme-other.md
     source: embedded
@@ -109,14 +127,42 @@ files:
     source: embedded
     template: sha256:0e51932cbaa81dcae20424748e9eeed262ef80858df5ec032ac67f258f9bc652
     vars:
-      index: '- [Qualification](qualification.md)'
-    rendered: sha256:004acc4a3aa7f1f87a05122b326ced1e0fa57c64642e8e9d4d61351ea51bb138
+      index: |-
+        - [Wip Server CLI](cli.md)
+        - [Qualification](qualification.md)
+    rendered: sha256:f3b6bd1416d71096e4624a41e9a5d16616f2fc4276972de0bd75b7aff4b5df99
+  - path: engineering/reference/cli.md
+    asset: templates/reference-cli.md
+    source: embedded
+    template: sha256:16c5bbd52ad9f7f1ed3db4fa56c90c69bf66489d08aba3fe33d45b2ad471b431
+    vars:
+      date: "2026-12-22"
+      title: Wip Server CLI
+    rendered: sha256:fad22c9f427deaa64e077c0a2406335bfd4e8660e3bd6cca2e66e0d332235a59
   - path: engineering/specs/README.md
     asset: templates/readme-specs.md
     source: embedded
     template: sha256:f0cbb7a2cfaff1b493b0111843cd7c54efadeea961f87b2240016780cbde9797
     vars:
       index: |-
+        - [HTTP exposure and proxies](http-exposure.md)
         - [Operator administration](operator-administration.md)
         - [Server state lifecycle](server-state-lifecycle.md)
-    rendered: sha256:255b7d9844097e8fff45220f6668f5c52c203797980e48991782508abe1ab9b0
+        - [Synchronization and Repo deletion](synchronization.md)
+    rendered: sha256:05efff2fd540e653afc4d9bbdbb3c7877a26486e66a30cdf67369e40301bc922
+  - path: engineering/specs/http-exposure.md
+    asset: templates/spec-feature.md
+    source: embedded
+    template: sha256:756e29a9de1e9c26245c76a2807fa475416b6461db0476c39c627e6401f817a2
+    vars:
+      date: "2026-12-22"
+      title: HTTP exposure and proxies
+    rendered: sha256:360c2b4fa29bb07a7f6901f3bf40c036ff0064443523eb3955a4a935a656e919
+  - path: engineering/specs/synchronization.md
+    asset: templates/spec-feature.md
+    source: embedded
+    template: sha256:756e29a9de1e9c26245c76a2807fa475416b6461db0476c39c627e6401f817a2
+    vars:
+      date: "2026-12-22"
+      title: Synchronization and Repo deletion
+    rendered: sha256:7e627989189b49acc3de95946c2d1b854a1fbc543b4ea6c8b03a7a0a4dbec216

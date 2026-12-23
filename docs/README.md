@@ -19,11 +19,11 @@ step by step.
 These pages are the how-to guides. Each one shows how to do one task.
 
 - [All pages](guides/)
-- [Private administration and clients](guides/administer-server.md)
-- [Back up complete stopped state](guides/back-up-state.md)
-- [Restore is a distributed recovery decision](guides/restore-from-backup.md)
-- [Teardown and evidence limits](guides/tear-down.md)
-- [Upgrade and rollback boundary](guides/upgrade.md)
+- [Administer Wip Server](guides/administer-server.md)
+- [Back up stopped state](guides/back-up-state.md)
+- [Restore from a backup](guides/restore-from-backup.md)
+- [Tear down an installation](guides/tear-down.md)
+- [Upgrade Wip Server](guides/upgrade.md)
 
 ## Reference
 
